@@ -1,0 +1,14 @@
+Symbolic check of the closed forms (SymPy 1.14.0, exact arithmetic)
+
+k = 1: fixed point K = -mu_star, e(r_h) = delta^(k+1-h) K, e(o) = delta^(k+1) K: True; values v - delta V_1 = X, mu = X - pi_dev, lambda = X - pi_hit: True; form in primitives: True; alpha_max identity: True
+k = 2: fixed point K = -mu_star, e(r_h) = delta^(k+1-h) K, e(o) = delta^(k+1) K: True; values v - delta V_1 = X, mu = X - pi_dev, lambda = X - pi_hit: True; form in primitives: True; alpha_max identity: True
+k = 3: fixed point K = -mu_star, e(r_h) = delta^(k+1-h) K, e(o) = delta^(k+1) K: True; values v - delta V_1 = X, mu = X - pi_dev, lambda = X - pi_hit: True; form in primitives: True; alpha_max identity: True
+k = 4: fixed point K = -mu_star, e(r_h) = delta^(k+1-h) K, e(o) = delta^(k+1) K: True; values v - delta V_1 = X, mu = X - pi_dev, lambda = X - pi_hit: True; form in primitives: True; alpha_max identity: True
+k = 5: fixed point K = -mu_star, e(r_h) = delta^(k+1-h) K, e(o) = delta^(k+1) K: True; values v - delta V_1 = X, mu = X - pi_dev, lambda = X - pi_hit: True; form in primitives: True; alpha_max identity: True
+Linear part of one excursion of the rival run: non-negative with row sums <= rho in 200 exact rational cases (k = 1..5, alpha, delta on a grid of hundredths): True; smallest slack 0
+Prisoner's dilemma (k = 1, pi(p) = R, pi(r_1) = P, pi_dev* = T, pi_hit_min = S): mu = delta(R-P) - (T-R), lambda = (R-S) + delta(R-P), mu = mu_star at alpha = mu/(lambda + mu delta^3): True
+   mu_star = alpha ((R-S) + delta (R-P)) / (1 - alpha delta^3): True
+Ratio of the sufficient margin (1+delta) E to the necessary margin alpha lambda_bar - alpha delta E: (delta + 1)/(-2*alpha*delta + 1); equals (1+delta)/(1-2 alpha delta): True
+alpha lambda - alpha delta E = alpha lambda - alpha^2 delta lambda_bar/(1 - alpha delta): True
+
+All identities hold: True

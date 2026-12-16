@@ -1,0 +1,25 @@
+{
+  "title": "How Fast Can Pricing Algorithms Learn and Still Sustain High Prices? Learning rates, rival experiments and the punishment margin",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publication_date": "2026-12-16",
+  "creators": [
+    {
+      "name": "Atashbar, Tohid",
+      "orcid": "0009-0006-9907-2777"
+    }
+  ],
+  "description": "<p>Q-learning pricing algorithms learn the value of each price from experience and sometimes try a random price; in simulations they often sustain prices above the competitive level. We ask how the learning rate limits this. Two players repeat a finite game with one-period memory, keep independent tables and update them at a constant learning rate. If single experiments never stop but two experiments close in time eventually do, almost surely policies that settle lead back to the long-run play after every one-period deviation, and for deviations that return to the same cycle the incentive margin is at least the learning rate times the damage of one rival experiment up to a second-order term. A sufficient condition of the same form gives lock-in from nearby tables, with an explicit probability bound, under any exploration schedule. For a price supported by a ladder of punishment prices in a symmetric two-firm game, the two halves meet, when no experiment of the rival leaves a firm better off than the plan, in a sharp threshold for the learning rate, given in closed form by profits, discounting and ladder length; win-stay-lose-shift in the prisoner's dilemma is the one-step case. In the logit pricing game of Calvano et al. (2020) the computed threshold for the monopoly price is 0.124 with a one-period punishment and 0.262 with two periods. The conditions do not explain the simulated profit gains of about 0.85.</p><p>Limits: two firms and one-period memory; the necessary conditions concern policies that settle, and cooperative play can persist while policies keep changing; the necessary conditions need the sum of the exploration rates to diverge and so do not apply to the exponential schedule of Calvano et al. (2020); nothing is shown about which outcome is reached from a given start or how likely it is, and the lock-in theorem is local; the boundary case of the threshold and more than two firms are open; the condition that no experiment of the rival is a gift is needed for the sufficiency half; the numbers of the logit game are computed in floating point. In the prisoner's dilemma, the threshold quantity and a sufficient condition based on it, the probability bound for two close experiments, the argument for lock-in with positive probability and the need for punishment followed by return are due to Liu, Xu and Zhao (2026, arXiv:2612.18408); the paper adds the necessity half, general finite games and the price ladder.</p><p>The paper, its LaTeX source, the programs (Python 3.11.0 with NumPy, Numba and SymPy) and their saved outputs are at https://github.com/tatashbar/learning-rates-sustained-prices; the file code/README.md gives the command, the run time and the statement supported by each program.</p><p><strong>How this work was carried out.</strong> The modeling work in this paper was carried out by the author with the use of Claude Fable 5.2 (Anthropic), under the author's direction and step-by-step guidance. The author has read the statements of the results and followed the overall structure of the proofs, but has not checked every argument line by line. The line-by-line verification was delegated to separate AI-assisted checks of the arguments, with corrections where needed. The author is responsible for the content and for any errors. Not yet peer reviewed.</p><p>The views expressed are those of the author and do not necessarily represent the views of the IMF, its Executive Board, or IMF management.</p><p>Licence: paper and saved outputs CC BY 4.0; programs MIT.</p>",
+  "keywords": [
+    "algorithmic collusion",
+    "Q-learning",
+    "learning rate",
+    "repeated games",
+    "punishment",
+    "exploration"
+  ],
+  "access_right": "open",
+  "language": "eng",
+  "license": "cc-by-4.0",
+  "version": "1.0"
+}

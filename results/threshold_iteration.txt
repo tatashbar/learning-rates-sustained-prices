@@ -1,0 +1,38 @@
+Exact iteration of the pattern of the necessity proof of Proposition 6.2 (both tables updated)
+Expected: alpha = 0.97 alpha_max: no greedy action changes on R_c; alpha = 1.03 alpha_max: a change.
+In the prisoner's dilemma a* = b* = D, so the experiments of player 1 already kick player 2 with lambda_max,
+and the change can come in the first run (player 2 changes its action at CC).
+
+1. Logit game (two firms, delta = 0.95), ladders of the ladder rule
+   detailed cases: p, k, ladder, alpha_max, alpha, G | outcome | lowest kicked e_1(pp), -mu_star
+   p= 8 k=3 ladder=[0, 1, 2] alpha_max=0.38969 alpha=0.37800 G=1569 | no change (283 experiments of player 2) | -0.222410, -0.222410
+   p= 8 k=3 ladder=[0, 1, 2] alpha_max=0.38969 alpha=0.40139 G=1477 | player 1 changes its action at state (8, 8) at experiment 25 of the run of player 2 | -0.232995, -0.242365
+   p=10 k=1 ladder=[0] alpha_max=0.20452 alpha=0.19839 G=3003 | no change (229 experiments of player 2) | -0.075667, -0.075667
+   p=10 k=1 ladder=[0] alpha_max=0.20452 alpha=0.21066 G=2827 | player 1 changes its action at state (10, 10) at experiment 18 of the run of player 2 | -0.078658, -0.081379
+   p=13 k=1 ladder=[0] alpha_max=0.12441 alpha=0.12068 G=4947 | no change (318 experiments of player 2) | -0.049007, -0.049007
+   p=13 k=1 ladder=[0] alpha_max=0.12441 alpha=0.12814 G=4658 | player 1 changes its action at state (13, 13) at experiment 22 of the run of player 2 | -0.050764, -0.052413
+   p=13 k=2 ladder=[0, 1] alpha_max=0.26201 alpha=0.25415 G=2341 | no change (268 experiments of player 2) | -0.150606, -0.150606
+   p=13 k=2 ladder=[0, 1] alpha_max=0.26201 alpha=0.26987 G=2204 | player 1 changes its action at state (13, 13) at experiment 22 of the run of player 2 | -0.156566, -0.162546
+   all logit cases with (S) and mu_min > 0: 35 cases x 2 learning rates = 70 runs; mismatches with the theory: 0
+
+   Closed-form gaps against step-by-step play (detailed cases, 0.97 and 1.03 alpha_max, at most 60 kicks):
+   same outcome in all 8 runs: True; largest difference of the lowest kicked value: 2.0e-13
+
+2. Random symmetric games: 120 games, 3 to 8 actions, ladders of length 1 to 4 with (S) and mu_min > 0,
+   delta uniform on [0.3, 0.97], alpha_max between 0.02 and 0.9
+   ladder lengths k = 1, 2, 3, 4: [30, 40, 28, 22] games; alpha_max from 0.095 to 0.875
+   runs: 240; mismatches with the theory: 0
+
+3. Prisoner's dilemma (Corollary 6.3), (T, R, P, S) = (T, 3, 1, 0), delta = 0.95; win-stay-lose-shift = ladder p = C, k = 1, r_1 = D
+   (action 0 = C, action 1 = D; a state (x, y) lists the actions of players 1 and 2)
+   T = 4.0: mu = 0.900000 (= delta (R-P) - (T-R)), lambda = 4.900000 (= (R-S) + delta (R-P)), alpha_max = 0.158684
+     alpha = 0.153924: no change (282 experiments of player 2); lowest kicked value of either player -0.868895, -mu_star -0.868895
+     alpha = 0.163445: player 2 changes its action at state (0, 0) at experiment 20 of the run of player 1; lowest kicked value of either player -0.901413, -mu_star -0.931400
+   alpha = 0.15, T = 4.04: mu = 0.8600, mu_star = 0.843476 | no change (286 experiments of player 2); lowest kicked value of either player -0.843476
+     80 + 80 experiments, gaps of 4000 periods played step by step: no change (80 experiments of player 2); lowest kicked value of either player -0.843407
+   alpha = 0.15, T = 4.08: mu = 0.8200, mu_star = 0.843476 | player 2 changes its action at state (0, 0) at experiment 23 of the run of player 1; lowest kicked value of either player -0.821925
+     80 + 80 experiments, gaps of 4000 periods played step by step: player 2 changes its action at state (0, 0) at experiment 23 of the run of player 1; lowest kicked value of either player -0.821925
+   runs: 4; mismatches with the theory: 0
+
+Total runs 314; total mismatches 0.
+Below the threshold, largest relative distance between the lowest kicked value and -mu_star: 6.4e-13

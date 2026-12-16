@@ -1,0 +1,610 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.05in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,booktabs}
+\usepackage[hidelinks,hyperfootnotes=false,pdftitle={How Fast Can Pricing Algorithms Learn and Still Sustain High Prices? Learning rates, rival experiments and the punishment margin},pdfauthor={Tohid Atashbar}]{hyperref}
+\usepackage{etoolbox}
+\pdfinfoomitdate=1
+\renewcommand{\baselinestretch}{1.15}
+\AtBeginEnvironment{table}{\renewcommand{\baselinestretch}{1}\selectfont}
+\AtBeginEnvironment{tabular}{\renewcommand{\baselinestretch}{1}\selectfont}
+\makeatletter
+\renewcommand\@biblabel[1]{}
+\renewenvironment{thebibliography}[1]{\section*{References}%
+  \list{}{\usecounter{enumiv}\setlength{\labelwidth}{0pt}\setlength{\labelsep}{0pt}\setlength{\leftmargin}{1.5em}%
+  \setlength{\itemindent}{-1.5em}\setlength{\itemsep}{3pt}\setlength{\parsep}{0pt}}%
+  \sloppy\clubpenalty4000\widowpenalty4000\sfcode`\.=\@m}{\endlist}
+\DeclareRobustCommand\citeauthoryear[2]{#1 (#2}
+\AtBeginDocument{\def\@cite#1#2{#1\if@tempswa, #2\fi)}}
+\makeatother
+\setlength{\emergencystretch}{3em}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}{Assumption}
+\theoremstyle{remark}\newtheorem{remark}[theorem]{Remark}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Rc}{\mathcal R}
+\newcommand{\K}{\mathcal K}
+\newcommand{\F}{\mathcal F}
+\newcommand{\Lad}{\mathcal L}
+\newcommand{\dev}{\mathrm{dev}}
+\newcommand{\lb}{\bar\lambda}
+\newcommand{\mus}{\mu^{\ast}}
+\newcommand{\pid}{\pi_{\mathrm{dev}}}
+\newcommand{\pih}{\pi_{\mathrm{hit}}}
+\newcommand{\PUN}{\mathrm{PUN}}
+\newcommand{\GAIN}{\mathrm{GAIN}}
+\newcommand{\prog}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\step}[1]{\par\smallskip\noindent\emph{Step #1.}\ }
+\title{How Fast Can Pricing Algorithms Learn and Still Sustain High Prices?\\[6pt] \large Learning Rates, Rival Experiments and the Punishment Margin}
+\author{Tohid Atashbar\thanks{The views expressed in this paper are those of the author and do not necessarily
+represent the views of the IMF, its Executive Board, or IMF management.}}
+\date{Version 1.0, 16 December 2026\\[2pt] \small Not yet peer reviewed}
+\begin{document}
+\maketitle
+\begin{abstract}
+Q-learning pricing algorithms learn the value of each price from experience and sometimes try a random price; in simulations they often sustain prices above the competitive level. We ask how the learning rate limits this. Two players repeat a finite game with one-period memory, keep independent tables and update them at a constant learning rate. If single experiments never stop but two experiments close in time eventually do, almost surely policies that settle lead back to the long-run play after every one-period deviation, and for deviations that return to the same cycle the incentive margin is at least the learning rate times the damage of one rival experiment up to a second-order term. A sufficient condition of the same form gives lock-in from nearby tables, with an explicit probability bound, under any exploration schedule. For a price supported by a ladder of punishment prices in a symmetric two-firm game, the two halves meet, when no experiment of the rival leaves a firm better off than the plan, in a sharp threshold for the learning rate, given in closed form by profits, discounting and ladder length; win-stay-lose-shift in the prisoner's dilemma is the one-step case. In the logit pricing game of Calvano et al.\ (2020) the computed threshold for the monopoly price is 0.124 with a one-period punishment and 0.262 with two periods. The conditions do not explain the simulated profit gains of about 0.85.
+\end{abstract}
+
+\noindent\textbf{Keywords:} algorithmic collusion; Q-learning; learning rate; repeated games; punishment; exploration.
+
+\noindent\textbf{JEL codes:} C73, D43, D83, L13.
+
+\section{Introduction}\label{sec:intro}
+
+In the simulations of Calvano et al.\ (2020), two pricing algorithms of the Q-learning type, each learning on its own, settle on prices well above the competitive level. After a price cut by one of them both charge low prices for a few periods and then return to the old prices. This paper asks what the learning algorithm itself requires of such an outcome, and in particular how fast the algorithms may learn and still sustain a high price.
+
+The algorithm is simple. Each firm keeps a table that assigns to every pair (prices of the last period, own price) an estimate of its discounted profit, and in each period it charges the price with the highest estimate, except that with a small probability it experiments with a random price. After each period it moves the estimate of the price it charged a fixed fraction $\alpha$, the learning rate, of the way towards the profit just earned plus the discounted best estimate at the new state.
+
+The main condition concerns a collusive price $p$ supported by a \emph{punishment ladder}: after any deviation from $p$ both firms charge the prices $r_1,\dots,r_k$ for $k$ periods and then return to $p$. Write $\PUN$ for the discounted profit a firm loses during the punishment, $\GAIN$ for the one-period gain from the best deviation, $\pid^\ast$ for the profit in the period of the best deviation, and $\pih^{\min}$ for the profit of a firm that charges $p$ in the period in which its rival makes the most damaging experiment. The textbook condition for the ladder to deter deviations is $\delta\,\PUN>\GAIN$. For learning algorithms with learning rate $\alpha$ the condition becomes (Proposition~\ref{prop:ladder})
+\begin{equation}\label{eq:intro}
+\delta\,\PUN-\GAIN\;>\;\frac{a'}{1-a'}\,\bigl(\pid^\ast-\pih^{\min}\bigr),\qquad a'=\frac{\alpha}{1-\alpha\delta^{k+2}} .
+\end{equation}
+In words: the profit that the punishment takes away from a deviator, net of the gain from deviating, must exceed a multiple of the learning rate times the spread between the best deviation profit and the worst profit a rival's experiment can inflict. When the learning rate tends to zero, \eqref{eq:intro} is the textbook condition. For learning rates above an explicit threshold $\alpha_{\max}$ the configuration is almost surely not the settled outcome when single experiments never stop but two experiments close in time eventually do; for learning rates below it, and when no experiment of the rival leaves a firm better off than the plan (condition (S) of Section~\ref{sec:ladder}), the configuration is locked in from nearby tables with a probability bound that holds for every exploration schedule.
+
+Why the learning rate enters is easy to see. Suppose both firms follow the configuration and the rival experiments once with a price $b$ in the state $(p,p)$. Relative to the plan the firm loses $\lambda(b)$ in present value, and because it updates by the fraction $\alpha$, the learned value of $p$ at $(p,p)$ falls by $\alpha\lambda(b)$ below its true value. The firm then follows the punishment and returns to $(p,p)$ after $k+2$ periods; on the way it updates the entries of the return path, and the last of them reads the lowered value at $(p,p)$. Each of these entries moves only the fraction $\alpha$ towards the lowered value. With repeated experiments of the rival, before the entries recover, they come to reflect the lowered value in full; each further experiment then lowers the value of $p$ by $\alpha\lambda(b)$ plus about $\alpha\delta^{k+2}$ times the current fall, and the fall approaches $\alpha\lambda(b)/(1-\alpha\delta^{k+2})$. If this exceeds the margin by which $p$ beats the best deviation, the firm's preferred action at $(p,p)$ switches to the deviation and the policy changes. Single experiments that never stop produce such runs with probability one; this is how the learning rate turns into a necessary condition. The same computation, run on the invariant set of tables, shows that below the threshold no mixture of experiments pushes the learned value further down, which gives the sufficient half.
+
+\paragraph{A worked example.} Take the logit pricing game of Calvano et al.\ (2020) with its baseline parameters (Section~\ref{sec:logit}), the grid price closest to the monopoly price, $p=1.9314$, and a one-period punishment at the lowest grid price. The computed primitives are $\pi(p)=0.337460$, $\pid^\ast=0.413975$ and $\pih^{\min}=0.100588$, so $\GAIN=0.076515$, $\PUN=0.133915$ and $\delta\,\PUN-\GAIN=0.050704$ at $\delta=0.95$. At the learning rate $\alpha=0.15$ of their baseline, $a'=0.172138$ and the right-hand side of \eqref{eq:intro} is $0.065163$, so the condition fails; the threshold is $\alpha_{\max}=0.124$. With a two-period punishment (the two lowest grid prices) the left-hand side becomes $0.156528$ and the right-hand side $0.064587$, and the threshold rises to $0.262$. Faster learners need longer punishments.
+
+\paragraph{Results.} The model has two players, a finite stage game, one-period memory, independent tables, a constant learning rate and $\eps$-greedy exploration (Section~\ref{sec:model}).
+\begin{enumerate}
+\item Theorem~\ref{thm:A} gives necessary conditions on policies that settle when single experiments never stop but two experiments close in time eventually do. (i) The long-run play is a family of cycles, and every one-period deviation by one player leads back to it; with a single cycle, play returns to it within $|S|-1$ periods. (ii) The learned values on the visited states are within $\alpha\lb_i/(1-\alpha\delta)$ of the true values. (iii) No one-shot deviation on the path is profitable by more than a slack of that order. (iv) For deviations that return, the margin is non-negative and at least $\alpha$ times the impact of any experiment of the rival, minus a term of order $\alpha^2$.
+\item Theorem~\ref{thm:B} gives a sufficient condition of the same form, a lock-in probability at least $1-(1+4L)\sum_{t\ge t_0}\eps_t^2$ for any exploration sequence, a geometric rate after the last experiment, and the long-run payoffs.
+\item Proposition~\ref{prop:ladder} closes the gap between the two for a price supported by a punishment ladder in a symmetric two-firm game: under condition (S) there is a sharp threshold $\alpha_{\max}$, and condition \eqref{eq:intro} is its form in primitives. Corollary~\ref{cor:wsls} reads it in the prisoner's dilemma, where win-stay-lose-shift is the one-step ladder.
+\item Section~\ref{sec:logit} computes $\alpha_{\max}$ in the logit game of Calvano et al.\ (2020), checks the threshold by exact iteration of the learning rule, and compares simulations under their exploration schedule with the conditions.
+\end{enumerate}
+The results do not say which outcome the algorithms reach from a given start, or how likely it is. In the logit game, the conditions admit the monopoly price for every learning rate of the range simulated by Calvano et al.\ (2020) once punishments of two periods are allowed, so they do not explain why the simulated profit gain is about $0.85$ rather than one. Section~\ref{sec:lit} relates the results to earlier work, Section~\ref{sec:proofs} contains the proofs, and Section~\ref{sec:limits} lists the limits.
+
+\section{Related literature}\label{sec:lit}
+
+\paragraph{Simulations.} Calvano et al.\ (2020) simulate independent Q-learners with one-period memory in a logit Bertrand duopoly on a grid of fifteen prices, with exploration rate $\eps_t=e^{-\beta t}$. They report a profit gain of about $0.85$ at their baseline, punishments of price cuts followed by a return to the earlier prices, play that is rarely subgame perfect, and an informal argument (their Section~4.2) for why grim-trigger strategies are not learned: with experimentation one firm would sooner or later defect, and both would stay in the punishment until joint experiments end it. Theorem~\ref{thm:A}(i) is a formal version of this argument under the exploration of Assumption~\ref{ass:E}. Klein (2021) and Asker, Fershtman and Pakes (2022) study variants by simulation. Lopes de Moraes and De-Losso (2026) examine the frozen policies of converged pairs in the same environment: in $914$ of $1{,}024$ pairs every state leads back to the same play, the one-period undercut of the impulse-response test is unprofitable in $92$ percent of the pairs, and the optimal deviation against the rival's frozen policy is profitable on average. This is in line with Theorem~\ref{thm:A}, although their exploration schedule $e^{-\beta t}$ is not covered by it: the theorem gives the return of play and the unprofitability of one-period deviations on the path and implies nothing about deviations of several periods. (Their $92$ percent concerns one particular undercut; the share in Table~\ref{tab:sim} below requires that no one-period deviation is profitable.) Eschenbaum and Meylahn (2026) relate features of the graph of the frozen policies to the profit gain.
+
+\paragraph{Memory-one Q-learning in the prisoner's dilemma.} Liu, Xu and Zhao (2026) study two Q-learners with one-period memory in the prisoner's dilemma, with a constant learning rate and a finite-precision version of the update, under constant exploration that vanishes in the limit of stochastic stability, with a corollary for decaying schedules. Their equation~(8) gives the bound $\Delta_C=\alpha(1+\delta-\rho_C)/(1-\alpha\delta^3)$ on the fall of the learned value of cooperation after defections of the opponent; in their normalisation ($DD=0$, $CC=1$, $\rho_C$ the sucker's payoff, $\rho_D$ the temptation) it is the threshold $\alpha\lambda/(1-\alpha\delta^3)$ of Corollary~\ref{cor:wsls}, and their condition~(4), $(2-\alpha)\Delta_C<1+\delta-\rho_D$, is a sufficient condition based on it. Their Proposition~3(i) shows, for the prisoner's dilemma, that in every recurrent class of pure cooperation (of first order, in their terms) a unilateral defection is followed by defection of the other player and both players cooperate after mutual defection, and the proof of their Corollary~1 contains, for the prisoner's dilemma, the bound of Lemma~\ref{lem:iso} with $L$ equal to their number of states, the bound of Theorem~\ref{thm:B}(a), and the same proof gives, for schedules that decay at least as fast as $t^{-\theta}$ with $\theta>1/2$, a long-run frequency of mutual cooperation equal to one with positive probability (their Corollary~1(i)), by the argument used here for Proposition~\ref{prop:ladder}(d). Their Theorem~1 goes beyond the present paper on the question of selection: under their conditions mutual cooperation has positive limiting frequency. What this paper adds to their work is the necessity half (for learning rates above the threshold the policies almost surely do not settle on the configuration), the statements for general finite two-player games (Theorems~\ref{thm:A} and~\ref{thm:B}), and the price ladder (Proposition~\ref{prop:ladder}), of which their prisoner's-dilemma threshold is the case $k=1$.
+
+Bertrand et al.\ (2025) prove that Q-learners that share one table (self-play) in the prisoner's dilemma learn win-stay-lose-shift (Pavlov) under conditions on the initial table and the exploration rate; their Proposition~2.2 shows that Pavlov is a fixed point of the self-play Bellman equation when the discount factor exceeds $(r_{DC}-r_{CC})/(r_{CC}-r_{DD})$ and exploration is small. Usui and Ueda (2021) show that among deterministic memory-one strategies the symmetric fixed points of mutual reinforcement learning in the prisoner's dilemma are win-stay-lose-shift, grim trigger and always-defect, and Meylahn and Janssen (2022) find by computation that these are the only pure solutions. In those fixed-point concepts the learned values are optimal at every state; in Theorem~\ref{thm:A} the states reached only by two deviations are left free, which is why grim trigger, a fixed point there, cannot support cooperation as a settled outcome here. Meylahn and Sch\"afer (2026) study the same algorithm under constant exploration; they prove that for small learning rates certain strategy profiles lie in a unique recurrent set and derive, from the expected dynamics, a boundary for the dominance of cooperative play that, as they note, does not depend on the learning rate. The discussion-paper version of den Boer, Meylahn and Schinkel (2026) lists the strategy equilibria of $\eps$-greedy learners in the prisoner's dilemma (always-defect, grim trigger, win-stay-lose-shift) and observes that under grim trigger a single defection caused by exploration ends cooperation for ever. The name win-stay-lose-shift is from Nowak and Sigmund (1993).
+
+\paragraph{Local stability and lock-in.} Ashkenazi-Golan et al.\ (2026) prove that independent Q-learners in any finite repeated game keep a strict subgame-perfect equilibrium with finite recall for ever, with probability close to one, when they start near its table; their learning rates decrease with the number of updates and their exploration rates decrease like a power of time. In their Section~5.4 they remark, without a formal statement, that for Q-learning exploration leads to best responses being learned at single-shot deviation histories; Theorem~\ref{thm:A}(iii) and (iv) are statements of this kind for a constant learning rate, with the learning-rate margin in (iv). Theorem~\ref{thm:B} differs from their result in having a constant learning rate, an explicit margin, an explicit probability bound for every exploration schedule and no requirement at states reached only by two deviations. Chica, Guo and Lerman (2026) study $n$ firms with one-period memory on a price grid and show that supracompetitive prices are absorbing once experimentation ends, given conditions on the learned values; their Proposition~12 covers $\eps$-greedy exploration with $\sum_t\eps_t<\infty$, under which exploration stops almost surely. This is why Theorem~\ref{thm:A} needs $\sum_t\eps_t=\infty$: with a summable schedule, any configuration that is absorbing without exploration can be the limit.
+
+\paragraph{Memoryless learners and repeated-game foundations.} Without memory, Dolgopolov (2024) for the prisoner's dilemma and Xu and Zhao (2026) for Bertrand-type games with many actions find that under $\eps$-greedy exploration the static Nash outcome is selected as exploration vanishes; Banchio and Mantegazza (2022) explain cooperative phases of memoryless learners by a coupling of their estimates, and Waltman and Kaymak (2008) simulate memoryless Q-learners in a Cournot oligopoly. The condition $\delta\,\PUN>\GAIN$, the limit of \eqref{eq:intro} as $\alpha\to0$, is the one-shot deviation condition for simple punishments of a finite length, as in the theory of optimal punishments of Abreu (1986, 1988). Q-learning is due to Watkins and Dayan (1992).
+
+\section{Model}\label{sec:model}
+
+\subsection{Game and algorithm}
+
+Two players $i=1,2$ repeat a finite stage game; $j$ denotes the other player. Player $i$ has a finite action set $A_i$ with $m_i\ge2$ elements, $S=A_1\times A_2$ is the set of action profiles, and $u_i:S\to\R$ are the stage payoffs. The discount factor $\delta\in[0,1)$ and the learning rate $\alpha\in(0,1)$ are constant.
+
+Each player keeps a table $Q_{i,t}\in\R^{S\times A_i}$. The state at time $t$ is the action profile of the previous period, $s_t\in S$ (one-period memory). The greedy action $g_{i,t}(s)$ is the first maximiser of $Q_{i,t}(s,\cdot)$ in a fixed order of $A_i$. The randomness consists of variables $\xi_{i,t}\in\{0,1\}$ with $P(\xi_{i,t}=1)=\eps_t$ and $\zeta_{i,t}$ uniform on $A_i$, all independent. Player $i$ plays $a_{i,t}=\zeta_{i,t}$ if $\xi_{i,t}=1$ and $a_{i,t}=g_{i,t}(s_t)$ otherwise, and $s_{t+1}=(a_{1,t},a_{2,t})$. Only the visited entry is updated:
+\begin{equation}\label{eq:update}
+Q_{i,t+1}(s_t,a_{i,t})=(1-\alpha)\,Q_{i,t}(s_t,a_{i,t})+\alpha\Bigl[u_i(s_{t+1})+\delta\max_{a}Q_{i,t}(s_{t+1},a)\Bigr],
+\end{equation}
+and all other entries are unchanged. The initial tables and the initial state are deterministic, and $\F_t$ is the $\sigma$-field generated by the variables $\xi_{i,v},\zeta_{i,v}$, $v\le t$. A \emph{draw} happens at $t$ if $\xi_{1,t}+\xi_{2,t}\ge1$. Player $i$ \emph{experiments} at $t$ if $a_{i,t}\ne g_{i,t}(s_t)$; an experiment at state $s$ by player $i$ with action $a$ is \emph{of type} $(s,i,a)$. A draw whose drawn action is the greedy action is not an experiment.
+
+\subsection{Values, margins and impacts of a policy pair}
+
+For a pair of memory-one policies $g=(g_1,g_2)$, $g_i:S\to A_i$, define:
+\begin{itemize}
+\item the greedy successor $f(s)=(g_1(s),g_2(s))$; the $f$-orbit of a state enters a cycle of $f$ after at most $|S|-1$ steps;
+\item $\dev_i(s,a)$, the action profile in which $i$ plays $a$ and $j$ plays $g_j(s)$;
+\item the value $W_i$ of following $g$: the unique solution of $W_i(s)=u_i(f(s))+\delta W_i(f(s))$;
+\item the value $W_i(s,a)=u_i(\dev_i(s,a))+\delta W_i(\dev_i(s,a))$ to $i$ of playing $a$ once at $s$ and then following $g_i$ while $j$ follows $g_j$ throughout; $W_i(s,g_i(s))=W_i(s)$;
+\item the \emph{margin} $\mu_i(s,a)=W_i(s)-W_i(s,a)$;
+\item the \emph{impact} $\lambda_i(s,b)=W_i(s)-\bigl[u_i(\dev_j(s,b))+\delta W_i(\dev_j(s,b))\bigr]$ for $b\ne g_j(s)$: the loss to $i$ when $j$ plays $b$ once at $s$ and both follow $g$ afterwards (it can be negative);
+\item a deviation $(s,i,a)$, with $s$ on a cycle $c$ of $f$ and $a\ne g_i(s)$, is \emph{returning} if the $f$-orbit of $\dev_i(s,a)$ enters $c$.
+\end{itemize}
+The margin measures the incentive on the path: a one-shot deviation followed by a return to the player's own policy is unprofitable when $\mu_i(s,a)\ge0$. The impact measures the damage done by one experiment of the rival.
+
+\begin{assumption}[Exploration]\label{ass:E}
+$\eps_t\in(0,1]$ for all $t$, and
+\textup{(E1)} $\sum_t\eps_t=\infty$;
+\textup{(E2)} $\sum_t\eps_t^2<\infty$;
+\textup{(E3)} there are $\kappa>0$ and $t_0$ such that $\eps_{t+1}\ge\kappa\,\eps_t$ for $t\ge t_0$.
+\end{assumption}
+Under (E1) single experiments never stop; under (E2) two experiments close in time eventually do (Lemma~\ref{lem:iso}). An example is $\eps_t=(t+1)^{-\theta}$ with $1/2<\theta\le1$. The schedule $\eps_t=e^{-\beta t}$ of Calvano et al.\ (2020) satisfies (E2) and (E3) but not (E1); Theorem~\ref{thm:B} and Proposition~\ref{prop:ladder}(b) cover it, Theorem~\ref{thm:A} and Proposition~\ref{prop:ladder}(a) do not. Let $\Omega^\ast$ be the event that the policies settle: there are policies $g$ and a time $T_0$ with $g_{i,t}=g_i$ for all $t\ge T_0$ and $i=1,2$.
+
+Table~\ref{tab:symbols} collects the symbols.
+
+\begin{table}[ht]
+\centering
+\caption{Symbols}\label{tab:symbols}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Symbol & Meaning\\
+\midrule
+$\alpha$, $\delta$, $\eps_t$ & learning rate, discount factor, exploration rate\\
+$\rho=1-\alpha(1-\delta)$ & contraction factor of a learned value per update on the path\\
+$f$, $\dev_i(s,a)$ & greedy successor; profile after a one-shot deviation by $i$\\
+$W_i(s)$, $W_i(s,a)$ & value of the policy pair; value of a one-shot deviation\\
+$\mu_i(s,a)$, $\lambda_i(s,b)$ & margin of an own deviation; impact of a rival experiment\\
+$c$, $\ell$, $\K$ & cycle of $f$, its length, family of long-run cycles\\
+$\Rc$, $\Rc_c$ & states visited infinitely often; cycle $c$ with its return paths\\
+$e_{i,t}(x)$, $z_{i,t}(s,a)$ & error of a greedy entry, $Q_{i,t}(x,g_i(x))-W_i(x)$; $Q_{i,t}(s,a)-W_i(s,a)$\\
+$\lb_i$, $E_i$, $E_i'$ & largest absolute impact; $\alpha\lb_i/(1-\alpha\delta)$; $E_i+\gamma/(1-\alpha\delta)$\\
+$L$ & isolation window (periods)\\
+$\kappa$ & constant of (E3)\\
+$p$, $r_1,\dots,r_k$, $\Lad(p;r)$ & collusive price, punishment ladder of length $k$, the configuration\\
+$\PUN$, $\GAIN$, $X$ & profit lost in the punishment, gain from the best deviation, $\pi(p)+\delta\,\PUN$\\
+$\mu_{\min}$, $\lambda_{\max}$, $\mus(\alpha)$ & smallest margin, largest impact, required margin $\alpha\lambda_{\max}/(1-\alpha\delta^{k+2})$\\
+$\alpha_{\max}$ & threshold learning rate $\mu_{\min}/(\lambda_{\max}+\mu_{\min}\delta^{k+2})$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{What settled policies must satisfy}\label{sec:A}
+
+\begin{theorem}[Necessary conditions on settled policies]\label{thm:A}
+Let Assumption~\ref{ass:E} hold. Almost surely on $\Omega^\ast$, with $g$ the limit policies and $\Rc$ the set of states visited infinitely often:
+\begin{enumerate}
+\item[(i)] \textbf{Structure.} There is a non-empty family $\K$ of cycles of $f$ such that $\Rc$ is the union of the cycles in $\K$ and of the $f$-orbits of the states $\dev_i(s,a)$, $s$ on a cycle of $\K$, $i=1,2$, $a\in A_i$. Every type $(s,i,a)$ with $s$ on a cycle of $\K$ and $a\ne g_i(s)$ occurs infinitely often. The $f$-orbit of each such $\dev_i(s,a)$ ends in a cycle of $\K$, and the directed graph on $\K$ with an arc $c\to c'$ whenever some deviation from $c$ leads to $c'$ is strongly connected. In particular, if $\K=\{c\}$, every unilateral one-period deviation from $c$ is followed, under $g$, by a return to $c$ within $|S|-1$ periods.
+\item[(ii)] \textbf{Values.} For $x\in\Rc$, $\limsup_t|Q_{i,t}(x,g_i(x))-W_i(x)|\le E_i:=\alpha\lb_i/(1-\alpha\delta)$, where $\lb_i=\max|\lambda_i(s,b)|$ over $s$ on the cycles of $\K$ and $b\ne g_j(s)$.
+\item[(iii)] \textbf{One-shot deviations on the path.} For $s$ on a cycle of $\K$ and all $a$: $\mu_i(s,a)\ge-\delta E_i$.
+\item[(iv)] \textbf{Returning deviations and the learning rate.} If $(s,i,a)$ is returning (always the case when $\K=\{c\}$), then $\mu_i(s,a)\ge0$, and for every $b\ne g_j(s)$
+\[
+\mu_i(s,a)\;\ge\;\alpha\lambda_i(s,b)-\alpha\delta E_i=\alpha\lambda_i(s,b)-\frac{\alpha^2\delta\,\lb_i}{1-\alpha\delta}.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}\label{rem:A}
+Part (i) excludes every strategy pair that leaves the path for ever after some unilateral deviation, such as grim trigger: punishment must be followed by forgiveness. Nothing is implied about $g$ at states off the cycles of $\K$ beyond their role in $W$: the action prescribed after a deviation need not be optimal for the punisher or for the deviator, because learning it would need two experiments close in time. So the settled outcome is in general neither subgame perfect nor a Nash equilibrium of the repeated game; (iii) and (iv) concern only one-period deviations followed by a return to the player's own policy. Part (iv) is a requirement on the learning rate: the on-path margin must be at least $\alpha$ times the damage that one experiment of the rival does, up to a term of order $\alpha^2$. As $\alpha\to0$ it reduces to $\mu_i(s,a)\ge0$.
+\end{remark}
+
+\section{Local lock-in}\label{sec:B}
+
+In this section the exploration rates $\eps_t\in[0,1]$ form an arbitrary sequence; in particular $\eps_t=e^{-\beta t}$ is allowed.
+
+\begin{theorem}[Lock-in from nearby tables]\label{thm:B}
+Let $g$ be a pair of policies and $c$ a cycle of $f$ of length $\ell$ such that every deviation $(s,i,a)$, $s\in c$, is returning. Let $\Rc_c$ be the union of $c$ and of the $f$-orbits of the states $\dev_i(s,a)$, $s\in c$; let $\lb_i$ and $E_i$ be as in Theorem~\ref{thm:A} with $\K=\{c\}$, and $\rho=1-\alpha(1-\delta)$. Let $\gamma>0$, $E_i'=E_i+\gamma/(1-\alpha\delta)$, and suppose
+\begin{itemize}
+\item[(B1)] $\mu_i(s,a)>(1+\delta)E_i'$ for all $s\in c$, $i$, and $a\ne g_i(s)$.
+\end{itemize}
+Let $L=|S|+\ell\,\bigl\lceil\ln(\max_iE_i'/\gamma)/\ln(1/\rho)\bigr\rceil$. Suppose that at time $t_0$:
+\begin{itemize}
+\item[(N0)] $s_{t_0}\in c$, and the greedy policies coincide with $g$ on $\Rc_c$;
+\item[(N1)] $|Q_i(x,g_i(x))-W_i(x)|\le\gamma$ for $x\in c$, and $\le E_i'$ for $x\in\Rc_c\setminus c$;
+\item[(N2)] $Q_i(s,a)\le W_i(s,a)+\delta E_i'$ for $s\in c$ and $a\ne g_i(s)$;
+\item[(N3)] $Q_i(x,a')<W_i(x)-E_i'$ for $x\in\Rc_c\setminus c$ and $a'\ne g_i(x)$.
+\end{itemize}
+Then:
+\begin{enumerate}
+\item[(a)] With probability at least $1-(1+4L)\sum_{t\ge t_0}\eps_t^2$, for all $t\ge t_0$ the greedy policies coincide with $g$ on $\Rc_c$, $s_t\in\Rc_c$, and $s_t\in c$ except during at most $|S|-1$ periods after each experiment. For $\eps_t=e^{-\beta t}$ the bound is $1-(1+4L)\eps_{t_0}^2/(1-e^{-2\beta})$.
+\item[(b)] On that event, if $\tau\ge t_0$ and there is no draw in $[\tau,t)$, $t>\tau+|S|$, then $\max_{x\in c}|Q_{i,t}(x,g_i(x))-W_i(x)|\le E_i'\rho^{\lfloor(t-\tau-|S|)/\ell\rfloor}$. For $\eps_t=e^{-\beta t}$ the last draw time $T$ satisfies $P(T\ge t)\le2e^{-\beta t}/(1-e^{-\beta})$.
+\item[(c)] On that event, if $\eps_t\to0$, the share of periods up to $t$ in which $s_t\notin c$ tends to zero almost surely, so the long-run average payoffs are those of the cycle $c$.
+\end{enumerate}
+\end{theorem}
+
+The second half of (N0) follows from (N1) to (N3) and (B1), since the inequalities are strict; it is stated for clarity. Condition (B1) asks for no optimality off the path; (N3) only requires that the untouched entries off the path do not overturn the prescribed punishment.
+
+\begin{remark}[The gap between the two theorems]\label{rem:gap}
+Compare the sufficient margin $(1+\delta)E_i'$ of (B1) with the necessary margin of Theorem~\ref{thm:A}(iv), $\alpha\lambda_i(s,b)-\alpha\delta E_i$. When $\lambda_i(s,b)=\lb_i$ and $\gamma\to0$, the necessary margin equals $\alpha\lb_i(1-2\alpha\delta)/(1-\alpha\delta)$, so for $2\alpha\delta<1$ the ratio of the sufficient to the necessary margin is $(1+\delta)/(1-2\alpha\delta)$, about $1+\delta$ for small $\alpha$. Under condition (S), Proposition~\ref{prop:ladder} closes this gap for prices supported by punishment ladders.
+\end{remark}
+
+\begin{remark}[The exponential schedule]\label{rem:exp}
+For $\eps_t=e^{-\beta t}$, Theorem~\ref{thm:B} applies as it stands: once the tables are in the set (N0)--(N3) at a time $t_0$ with $(1+4L)\eps_{t_0}^2$ small compared with $1-e^{-2\beta}$, the configuration is locked in with probability at least $1-(1+4L)\eps_{t_0}^2/(1-e^{-2\beta})$, although in expectation about $2\eps_{t_0}/\beta$ draws are still to come. Theorem~\ref{thm:A} does not apply to this schedule: exploration is summable, so it stops almost surely, and any configuration that is absorbing for greedy play can be the limit (compare Chica, Guo and Lerman, 2026, Proposition~12).
+\end{remark}
+
+\section{Prices supported by a punishment ladder}\label{sec:ladder}
+
+In this section the stage game is symmetric: $A_1=A_2=A$, and there is a function $\pi$ on $A\times A$ with $u_1(x,y)=\pi(x;y)$ and $u_2(x,y)=\pi(y;x)$; $\pi(x;y)$ is the profit of a firm that charges $x$ when its rival charges $y$. Write $\pi(x)=\pi(x;x)$, $\pid(a\,|\,p)=\pi(a;p)$ and $\pih(p\,|\,b)=\pi(p;b)$.
+
+\begin{definition}[Price with a punishment ladder]\label{def:ladder}
+Let $k\ge1$ and let $p,r_1,\dots,r_k\in A$ be distinct. The configuration $\Lad(p;r_1,\dots,r_k)$ is the policy pair in which each player charges
+$p$ after the state $(p,p)$; $r_{h+1}$ after $(r_h,r_h)$ for $h<k$; $p$ after $(r_k,r_k)$; and $r_1$ after every other state.
+\end{definition}
+
+The cycle is $c=\{(p,p)\}$. A unilateral deviation at $(p,p)$ leads to a state with unequal coordinates, then to $(r_1,r_1),\dots,(r_k,r_k)$, and back to $(p,p)$ after $k+2$ periods. With one-period memory a punishment of $k$ periods needs $k$ distinct prices, since the state has to tell the firms how far the punishment has gone. The states on the return paths are numbered by their position: position $1$ for a state $\dev_i((p,p),a)$ reached by a deviation, position $h+1$ for $(r_h,r_h)$. For this configuration, with $v=\pi(p)/(1-\delta)$, define
+\begin{gather*}
+\PUN=\sum_{h=1}^k\delta^{h-1}\bigl(\pi(p)-\pi(r_h)\bigr),\qquad X=\pi(p)+\delta\,\PUN,\qquad V=\sum_{h=1}^k\delta^{h-1}\pi(r_h)+\delta^kv,\\
+\mu(a)=v-\pid(a\,|\,p)-\delta V\ (a\ne p),\qquad \lambda(b)=v-\pih(p\,|\,b)-\delta V\ (b\ne p),\\
+\pid^\ast=\max_{a\ne p}\pid(a\,|\,p),\quad \pih^{\min}=\min_{b\ne p}\pih(p\,|\,b),\quad \pih^{\max}=\max_{b\ne p}\pih(p\,|\,b),\quad \GAIN=\pid^\ast-\pi(p),\\
+\mu_{\min}=\min_{a\ne p}\mu(a),\qquad \lambda_{\max}=\max_{b\ne p}\lambda(b),\qquad \mus(\alpha)=\frac{\alpha\lambda_{\max}}{1-\alpha\delta^{k+2}}.
+\end{gather*}
+Lemma~\ref{lem:laddervalues} in Section~\ref{sec:proofD} shows that $v-\delta V=X$, so $\mu(a)=X-\pid(a\,|\,p)$, $\lambda(b)=X-\pih(p\,|\,b)$, $\mu_{\min}=X-\pid^\ast=\delta\,\PUN-\GAIN$ and $\lambda_{\max}=X-\pih^{\min}$, and that $\mu(a)$ and $\lambda(b)$ are the margin and the impact of Section~\ref{sec:model} at the state $(p,p)$, for both players.
+\begin{itemize}
+\item[(S)] Condition (S): $\lambda(b)\ge0$ for all $b\ne p$, that is $\pih^{\max}\le X$. No experiment of the rival is a gift larger than the punishment that follows.
+\end{itemize}
+
+\begin{proposition}[A sharp learning-rate threshold]\label{prop:ladder}
+Consider two firms in a symmetric finite game and a configuration $\Lad=\Lad(p;r_1,\dots,r_k)$.
+\begin{enumerate}
+\item[(a)] \textbf{Necessity.} Under Assumption~\ref{ass:E}, almost surely on the event that the policies settle and the limit policies of both firms coincide with $\Lad$ on the states visited infinitely often, $\mu_{\min}\ge\mus(\alpha)$. In particular this event has probability zero if $\mu_{\min}<0$, or if $\mu_{\min}=0<\lambda_{\max}$.
+\item[(b)] \textbf{Sufficiency.} Assume (S). Let $\eps_t\in[0,1]$ be any sequence, $\gamma>0$ and $\mu_{\min}>\mus(\alpha)+2\gamma$. Write $e_i(x)=Q_i(x,g_i(x))-W_i(x)$ for the configuration. Suppose that at time $t_0$ the state is $(p,p)$, the greedy policies coincide with $\Lad$ on $\Rc_c$, and for both firms: $|e_i((p,p))|\le\gamma$; $e_i(x)\in[-\delta^{k+2-h}\mus(\alpha)-\gamma,\ \gamma]$ for every state $x$ at position $h$ of a return path; $Q_i((p,p),a)\le W_i((p,p),a)+\gamma$ for $a\ne p$; and $Q_i(x,a')<W_i(x)-\delta^{k+2-h}\mus(\alpha)-\gamma$ for every state $x$ at position $h$ of a return path and every $a'$ other than the action that $\Lad$ prescribes at $x$. Let
+\[
+L=(k+3)+\Bigl\lceil\ln\bigl((\mus(\alpha)+\gamma)/\gamma\bigr)/\ln(1/\rho)\Bigr\rceil .
+\]
+Then with probability at least $1-(1+4L)\sum_{t\ge t_0}\eps_t^2$, for all $t\ge t_0$ the greedy policies coincide with $\Lad$ on $\Rc_c$ and play is at $(p,p)$ except during the $k+1$ periods after each experiment; on that event $|e_{i,t}((p,p))|\le(\mus(\alpha)+\gamma)\rho^{\,t-\tau-k-2}$ for $t\ge\tau+k+2$ if $\tau\ge t_0$ and there is no draw in $(\tau,t)$, and, if $\eps_t\to0$, the long-run average profit of each firm is $\pi(p)$ almost surely.
+\item[(c)] \textbf{Threshold.} If $\mu_{\min}>0$ and $\lambda_{\max}+\mu_{\min}\delta^{k+2}>0$ (in particular under (S)), then $\mu_{\min}>\mus(\alpha)$ if and only if $\alpha<\alpha_{\max}$, where
+\[
+\alpha_{\max}=\frac{\mu_{\min}}{\lambda_{\max}+\mu_{\min}\delta^{k+2}} .
+\]
+For $\alpha(1+\delta^{k+2})<1$, the inequality $\mu_{\min}>\mus(\alpha)$ is equivalent to \eqref{eq:intro}; under (S) and $\pid^\ast\ge\pih^{\min}$, $\mu_{\min}>\mus(\alpha)$ implies $\alpha(1+\delta^{k+2})<1$.
+\item[(d)] \textbf{Settling with positive probability.} Assume (S), $\mu_{\min}>0$, $\alpha<\alpha_{\max}$, (E2) and $\eps_t<1$ for all $t$. If at time $0$ the tables and the state satisfy the conditions of (b) for some $\gamma$ with $\mu_{\min}>\mus(\alpha)+2\gamma$, then with positive probability the greedy policies never change: the policies settle, and the limit policies coincide with $\Lad$ on $\Rc_c$ (off $\Rc_c$ they keep their actions of time $0$).
+\end{enumerate}
+\end{proposition}
+
+So for $\mu_{\min}>0$ and under (S): for $\alpha>\alpha_{\max}$ the policies almost surely do not settle on the configuration when single experiments never stop; for $\alpha<\alpha_{\max}$ the configuration is locked in from the tables of (b) for any exploration schedule. Part (a) and the direction ``$\alpha>\alpha_{\max}$ excludes settling'' do not use (S) beyond the condition $\lambda_{\max}+\mu_{\min}\delta^{k+2}>0$ of (c); without that condition, (a) is to be read directly as $\mu_{\min}\ge\mus(\alpha)$. The boundary $\alpha=\alpha_{\max}$ is open, and nothing is claimed about reaching the tables of (b) from other tables. If (S) fails, the lower bounds in the proof of (b) remain true, but the upper bound $\gamma$ on the learned values must be replaced by a positive bound of order $\alpha\max_b(-\lambda(b))$, and the threshold is no longer sharp.
+
+\begin{corollary}[Win-stay-lose-shift]\label{cor:wsls}
+In the prisoner's dilemma with payoffs $T>R>P>S$ (own action first: $\pi(C;C)=R$, $\pi(C;D)=S$, $\pi(D;C)=T$, $\pi(D;D)=P$; in this corollary $T,R,P,S$ denote payoffs), win-stay-lose-shift for both players (cooperate after $CC$ and $DD$, defect after $CD$ and $DC$) is the configuration $\Lad(C;D)$, with $k=1$. Its margin and impact are $\mu=\delta(R-P)-(T-R)$ and $\lambda=(R-S)+\delta(R-P)>0$, condition (S) holds, and the required margin is $\mus_C(\alpha)=\alpha\lambda/(1-\alpha\delta^3)$. Hence: under Assumption~\ref{ass:E}, almost surely on the event that the policies settle and coincide with win-stay-lose-shift on the states visited infinitely often, $\mu\ge\mus_C(\alpha)$; if $\mu>\mus_C(\alpha)+2\gamma$, win-stay-lose-shift is locked in from the tables of Proposition~\ref{prop:ladder}(b) with $k=1$; and the threshold is $\alpha_{\max}=\mu/(\lambda+\mu\delta^3)$.
+\end{corollary}
+
+\begin{proof}
+With $p=C$, $k=1$ and $r_1=D$, Definition~\ref{def:ladder} prescribes $C$ after $CC$, $C$ after $(r_1,r_1)=DD$, and $D$ after the other states $CD$ and $DC$: this is win-stay-lose-shift. Here $\pid^\ast=T$ (the only price other than $C$ is $D$), $\pih^{\min}=\pih^{\max}=S$, $\PUN=R-P$ and $X=R+\delta(R-P)$, so $\mu_{\min}=X-T=\delta(R-P)-(T-R)$ and $\lambda_{\max}=X-S=(R-S)+\delta(R-P)>0$, which is (S). With $k+2=3$, Proposition~\ref{prop:ladder} gives the statements.
+\end{proof}
+
+The quantity $\mus_C(\alpha)$, written as $\alpha(1+\delta-\rho_C)/(1-\alpha\delta^3)$ in normalised payoffs, and a sufficient condition based on it are in Liu, Xu and Zhao (2026), as are, for the prisoner's dilemma, the probability bound for two close experiments, the argument for lock-in with positive probability and the need for punishment followed by return (Section~\ref{sec:lit}). With $\alpha=0.15$, $\delta=0.95$ and $(R,P,S)=(3,1,0)$ the impact is $\lambda=4.9$ and $\mus_C=0.843476$, so the largest temptation $T$ compatible with settling on win-stay-lose-shift falls from $4.9$ as $\alpha\to0$ to about $4.057$.
+
+\section{The logit pricing game}\label{sec:logit}
+
+All numbers in this section are computed in double precision unless stated otherwise; the programs and saved outputs are listed in Section~\ref{sec:ai}.
+
+\subsection{The game}
+
+The game is the baseline of Calvano et al.\ (2020): two firms with marginal cost $1$ and logit demand $q_i=e^{(a_i-p_i)/\phi}/\bigl(\sum_je^{(a_j-p_j)/\phi}+e^{a_0/\phi}\bigr)$ with $a_i=2$, $a_0=0$ and $\phi=1/4$ (their $\mu$), profits $\pi_i=(p_i-1)q_i$, discount factor $\delta=0.95$, and fifteen equally spaced prices on $[p_N-0.1(p_M-p_N),\,p_M+0.1(p_M-p_N)]$, where $p_N=1.472927$ is the one-shot Nash price and $p_M=1.924981$ the joint-profit-maximising price ($\pi_N=0.222927$, $\pi_M=0.337490$). The profit gain of a price is $(\pi(p)-\pi_N)/(\pi_M-\pi_N)$. For each grid price $p$ and $k=1,\dots,4$ the ladder consists of the $k$ grid prices other than $p$ with the lowest symmetric profit, lowest first; for every $p$ from index~$5$ upwards these are the $k$ lowest grid prices.
+
+\subsection{Thresholds}
+
+Table~\ref{tab:alpha} gives $\alpha_{\max}$. For each ladder length the threshold falls as the collusive price rises over the upper part of the grid (indices $5$ to $14$): faster learners can settle only on lower prices, or need longer punishments. With one-period punishments, the largest profit gain admissible (with (S)) is $1.000$ for $\alpha\le0.124$, $0.993$ at $\alpha=0.15$ and $0.926$ at $\alpha=0.2$, and no price is admissible at $\alpha=0.25$. The monopoly grid price is admissible for $\alpha<0.262$ with a two-step ladder, $\alpha<0.327$ with three steps and $\alpha<0.366$ with four. Over the range of learning rates simulated by Calvano et al.\ (2020), $0.025$ to $0.25$, the conditions therefore put no bound below the monopoly price once punishments of two periods are allowed.
+
+\begin{table}[ht]
+\centering
+\caption{Threshold learning rate $\alpha_{\max}$ in the logit game, two firms, $\delta=0.95$}\label{tab:alpha}
+\begin{tabular}{@{}rccrrrr@{}}
+\toprule
+index & price & profit gain & $k=1$ & $k=2$ & $k=3$ & $k=4$\\
+\midrule
+5 & 1.6215 & 0.498 & $0.2904^\ast$ & $0.3726^\ast$ & 0.4105 & 0.4325\\
+6 & 1.6602 & 0.608 & $0.2752^\ast$ & 0.3633 & 0.4049 & 0.4300\\
+7 & 1.6990 & 0.707 & $0.2595^\ast$ & 0.3531 & 0.3979 & 0.4254\\
+8 & 1.7377 & 0.794 & $0.2425^\ast$ & 0.3419 & 0.3897 & 0.4192\\
+9 & 1.7764 & 0.868 & 0.2252 & 0.3303 & 0.3809 & 0.4122\\
+10 & 1.8152 & 0.926 & 0.2045 & 0.3163 & 0.3700 & 0.4031\\
+11 & 1.8539 & 0.969 & 0.1824 & 0.3013 & 0.3581 & 0.3930\\
+12 & 1.8927 & 0.993 & 0.1560 & 0.2834 & 0.3438 & 0.3806\\
+13 & 1.9314 & 1.000 & 0.1244 & 0.2620 & 0.3266 & 0.3655\\
+14 & 1.9702 & 0.987 & 0.0870 & 0.2367 & 0.3060 & 0.3473\\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{.9\linewidth}\small
+Index $0$ is the lowest grid price. Ladder: the $k$ lowest grid prices, lowest first. A star: condition (S) fails, and the value is then only the bound of the necessity part. Saved output: \prog{results/ladder_threshold.txt} and \prog{.csv}, which also cover indices $0$ to $4$.
+\end{minipage}
+\end{table}
+
+\subsection{Checks of the threshold}
+
+\emph{Exact iteration of the experiment pattern.} The pattern of the proof of Proposition~\ref{prop:ladder}(a), own experiments with the best deviation followed by experiments of the rival with the most damaging price, separated by gaps long enough for the repair of the learned values, was iterated with the exact update rule for both tables at $0.97\,\alpha_{\max}$ and $1.03\,\alpha_{\max}$. In all $35$ configurations of the logit game with (S) and $\mu_{\min}>0$ (indices and ladder lengths of Table~\ref{tab:alpha}), in $120$ random symmetric games with three to eight actions and ladders of length one to four, and in four prisoner's-dilemma cases, the greedy action at $(p,p)$ never changed below the threshold and changed above it: $314$ runs, no mismatch. In the detailed logit cases (indices $8$, $10$, $13$, ladders of length one to three) the change above the threshold came at the $18$th to $25$th experiment of the rival's run. Below the threshold the lowest learned value of $p$ at $(p,p)$, relative to its true value, equals $-\mus(\alpha)$ up to a relative error of $6.4\times10^{-13}$. In the prisoner's dilemma with $T=4.04$ (margin $0.86$) and $T=4.08$ (margin $0.82$), $\alpha=0.15$ and $\mus_C=0.843476$, the policy holds in the first case and changes in the second: there the other player's action at $CC$ changes at the $23$rd experiment of the first run, since the own and the rival's experiment are the same action $D$, also when the gaps of $4000$ periods are played step by step.
+
+\emph{Random experiments.} Theorem~\ref{thm:B} was checked on $122$ random games with $2\times2$, $2\times3$ and $3\times3$ actions and seven pairs $(\alpha,\delta)$, from tables at the extremes of (N0)--(N3), with single draws of a random player and action exactly $L+1$ periods apart and the exact update rule: no invariant of the proof and no conclusion was violated, and the bounds (J1) and (J2) are attained. As a control, with draws only two periods apart, outside the event of the theorem, $57$ of $60$ runs break an invariant. In the logit game both firms learned with random experiments at the rate $\eps_t=(t+10^5)^{-0.75}$ for $10^8$ periods, from tables in the set of Proposition~\ref{prop:ladder}(b), with two seeds. The configurations well below the threshold ($p$ at index $13$ with $\alpha=0.05$, index $10$ with $\alpha=0.15$, one-step ladders; also index $6$ with $\alpha=0.15$, where (S) fails) never changed, and those well above it (index $13$ with $\alpha=0.15$, $0.2$ and $0.25$, index $12$ with $\alpha=0.2$ and $0.25$) changed within $44{,}000$ periods. At $0.97\,\alpha_{\max}$ and $1.03\,\alpha_{\max}$ the result depended on the seed: with one seed no configuration changed; with the other the one-step configurations at indices $10$ and $13$ changed, below and above the threshold alike, while the two-step configuration at index $13$ did not change. For this schedule the probability bound of Proposition~\ref{prop:ladder}(b) is negative, so near the threshold these runs do not test the proposition, which concerns isolated experiments; the exact iteration above is the sharp check. Saved output: \prog{results/lockin_test.txt}.
+
+\subsection{Simulations under the exploration schedule of Calvano et al.}
+
+Table~\ref{tab:sim} reports sessions of the algorithm under the schedule $\eps_t=e^{-\beta t}$, with the initial tables of Calvano et al.\ (2020) (each entry at state $s$ equal to the average over the rival's prices of the stage profit, divided by $1-\delta$), a random initial state, and their convergence criterion (greedy policies unchanged for $100{,}000$ consecutive periods); every session converged. For each session, with $g$ the limit policies and $c$ the cycle reached from the final state, the table records the profit gain on $c$ and whether the conditions of Theorem~\ref{thm:A} hold with $\K=\{c\}$: every unilateral deviation returns (part (i)); $\mu_i(s,a)\ge0$ for all deviations on $c$ (no profitable one-shot deviation on the path); and condition (iv), in its exact form, for every returning deviation. Theorem~\ref{thm:A} does not apply to this schedule, so the table shows where the frozen limits of the schedule stand relative to the conditions; it is not a test of the theorem.
+
+\begin{table}[ht]
+\centering
+\caption{Sessions under $\eps_t=e^{-\beta t}$ in the logit game: limits and the conditions of Theorem~\ref{thm:A}}\label{tab:sim}
+\small
+\begin{tabular}{@{}llrcccccc@{}}
+\toprule
+$\alpha$ & $\beta$ & sessions & profit gain & constant & all return & one-shot & (iv) & (i) and (iv)\\
+\midrule
+0.05 & $4\times10^{-5}$ & 100 & 0.705 & 0.77 & 0.64 & 0.01 & 0.01 & 0.00\\
+0.15 & $4\times10^{-5}$ & 100 & 0.747 & 0.28 & 0.78 & 0.03 & 0.00 & 0.00\\
+0.25 & $4\times10^{-5}$ & 100 & 0.777 & 0.29 & 0.67 & 0.10 & 0.01 & 0.01\\
+0.05 & $4\times10^{-6}$ & 100 & 0.848 & 0.41 & 0.98 & 0.14 & 0.08 & 0.08\\
+0.15 & $4\times10^{-6}$ & 200 & 0.857 & 0.62 & 0.99 & 0.455 & 0.085 & 0.085\\
+0.25 & $4\times10^{-6}$ & 100 & 0.790 & 0.65 & 0.98 & 0.60 & 0.13 & 0.13\\
+0.15 & $1\times10^{-6}$ & 100 & 0.725 & 0.87 & 1.00 & 0.82 & 0.49 & 0.49\\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\begin{minipage}{.92\linewidth}\small
+Profit gain: mean over sessions. The other columns are shares of sessions: the limit is a constant price pair; every unilateral deviation from $c$ returns to $c$; no profitable one-shot deviation on the path; condition (iv) of Theorem~\ref{thm:A} for every returning deviation; every deviation returns and condition (iv) holds. Standard errors (at most $0.013$ for the gains and $0.05$ for the shares), the share of single deviations that return and the prices of the symmetric constant-price limits are in \prog{results/simulation_table.txt}; session-level data in \prog{results/simulation_sessions.csv}.
+\end{minipage}
+\end{table}
+
+At the baseline of Calvano et al.\ ($\alpha=0.15$, $\beta=4\times10^{-6}$) the mean profit gain is $0.857$ and the limit is a constant price pair in $62$ percent of the sessions; they report $0.849$ and $64.3$ percent over $1000$ sessions. Four observations follow.
+
+\emph{Return after deviations.} At $\beta\le4\times10^{-6}$ every unilateral deviation from the limit cycle returns to it in $98$ to $100$ percent of the sessions; with the ten times faster decay $\beta=4\times10^{-5}$, in $64$ to $78$ percent. This is the pattern of part (i), and it is closer to full when exploration lasts longer.
+
+\emph{One-shot margins and the learning-rate margin.} At $\alpha=0.15$, as $\beta$ falls from $4\times10^{-5}$ to $4\times10^{-6}$ and $10^{-6}$, the share of sessions without a profitable one-shot deviation on the path rises from $0.03$ to $0.455$ and $0.82$, and the share meeting condition (iv) rises from $0$ to $0.085$ and $0.49$. Most frozen limits of the faster schedules fail the necessary conditions of Theorem~\ref{thm:A}; under a schedule that satisfies Assumption~\ref{ass:E}, policies failing them do not settle. Whether these particular limits would move under continued single experiments is not tested here.
+
+\emph{The level of prices.} The symmetric constant-price limits lie at grid indices $5$ to $14$ (\prog{results/simulation_table.txt}). By Table~\ref{tab:alpha}, each of these prices has a two-step threshold $\alpha_{\max}$ above the learning rate of the sessions in which it occurs, so the necessary condition of Proposition~\ref{prop:ladder} does not bind on the simulated prices once two-period punishments are allowed. The conditions therefore do not explain why the profit gain is about $0.85$ rather than one.
+
+\emph{The learning rate.} Across these cells the profit gain does not move with the learning rate in a fixed direction: at $\beta=4\times10^{-6}$ it is $0.848$, $0.857$ and $0.790$ for $\alpha=0.05$, $0.15$ and $0.25$, and at $\beta=4\times10^{-5}$ it rises with $\alpha$. The prediction of Proposition~\ref{prop:ladder}, that faster learners need longer punishments for a given price, concerns the set of prices that can be settled outcomes, not the price reached.
+
+\section{Proofs}\label{sec:proofs}
+
+\subsection{Three lemmas}
+
+\begin{lemma}[Isolation]\label{lem:iso}
+For any sequence $\eps_t\in[0,1]$ and integers $t_0\ge0$ and $L\ge1$, the probability that for some $t\ge t_0$ there are two draws at $t$ (both players), or a draw at $t$ and a draw in $(t,t+L]$, is at most $(1+4L)\sum_{t\ge t_0}\eps_t^2$. Under \textup{(E2)}, for every $L\ge1$, almost surely there are only finitely many such $t$.
+\end{lemma}
+
+\begin{proof}
+The probability of a draw at $t$ is at most $2\eps_t$, and draws at different times are independent. The probability of two draws at $t$ is $\eps_t^2$, and the probability of draws at $t$ and at $t+k'$ is at most $4\eps_t\eps_{t+k'}\le2(\eps_t^2+\eps_{t+k'}^2)$. So the probability of the event at $t$ is at most $\eps_t^2+\sum_{k'=1}^{L}2(\eps_t^2+\eps_{t+k'}^2)$, and the sum over $t\ge t_0$ is at most $(1+2L+2L)\sum_{t\ge t_0}\eps_t^2$. Under (E2) the sum over all $t$ is finite, and the Borel--Cantelli lemma gives the second statement.
+\end{proof}
+
+\begin{lemma}[Bounds]\label{lem:bounds}
+Every entry of $Q_{i,t}$ stays in $[\mathrm{lo}_i,\mathrm{hi}_i]$, where $\mathrm{lo}_i=\min(\min Q_{i,0},\min u_i/(1-\delta))$ and $\mathrm{hi}_i=\max(\max Q_{i,0},\max u_i/(1-\delta))$.
+\end{lemma}
+
+\begin{proof}
+By induction on $t$. The new entry in \eqref{eq:update} is a convex combination of an old entry and of $u_i(s_{t+1})+\delta\max_aQ_{i,t}(s_{t+1},a)\le\max u_i+\delta\,\mathrm{hi}_i\le\mathrm{hi}_i$, where the last inequality uses $\max u_i\le(1-\delta)\mathrm{hi}_i$. The lower bound is the same.
+\end{proof}
+
+For a fixed pair of policies $g$ we let $B$ be a bound for $|Q_{i,t}(x,a)-W_i(x,a)|$ over all $i$, $t$, $x$ and $a$; by Lemma~\ref{lem:bounds}, $B=\max_i\max(|\mathrm{lo}_i|,|\mathrm{hi}_i|)+\max_i\max|u_i|/(1-\delta)$ will do.
+
+\begin{lemma}[Patterns of draws]\label{lem:pattern}
+Let Assumption~\ref{ass:E} hold, and let $\sigma_1<\sigma_2<\cdots$ be the draw times (infinitely many almost surely, by \textup{(E1)} and independence). Fix integers $M,J\ge1$. A \emph{pattern} is a list $(d_1,i_1,a_1),\dots,(d_J,i_J,a_J)$ with $d_h$ a residue modulo $M$, $i_h$ a player and $a_h\in A_{i_h}$. Draws $\nu+1,\dots,\nu+J$ \emph{fit} the pattern if for $h=1,\dots,J$: $\sigma_{\nu+h}-\sigma_{\nu+h-1}\equiv d_h\pmod M$, player $i_h$ is the only player with $\xi=1$ at $\sigma_{\nu+h}$, and $\zeta_{i_h,\sigma_{\nu+h}}=a_h$. Let $G_\nu$ be events in $\F_{\sigma_\nu}$ and $\Pi_\nu$ patterns that are $\F_{\sigma_\nu}$-measurable (random, with values in the finite set of patterns). Then almost surely on the event that $G_\nu$ occurs for infinitely many $\nu$, the event ``$G_\nu$, and draws $\nu+1,\dots,\nu+J$ fit $\Pi_\nu$'' occurs for infinitely many $\nu$.
+\end{lemma}
+
+\begin{proof}
+\emph{Gaps.} The indicators $\chi_t$ of a draw at $t$ are independent with $P(\chi_t=1)=h_t=\eps_t(2-\eps_t)$, and $\sum_th_t\ge\sum_t\eps_t=\infty$. By (E2), $\eps_t\to0$; let $t_1\ge t_0$ (the $t_0$ of (E3)) be such that $\eps_t\le1/2$ for $t\ge t_1$. For $t\ge t_1$, $h_t\le3/4$ and $h_{t+1}/h_t\ge\kappa(2-\eps_{t+1})/(2-\eps_t)\ge\tfrac34\kappa\ge\kappa/2$. Given a draw at $\tau\ge t_1$, the next draw is at $\tau+q$ with probability $\varpi_q=h_{\tau+q}\prod_{1\le v<q}(1-h_{\tau+v})$, $q\ge1$, and $\sum_q\varpi_q=1$ because $\sum_th_t=\infty$. Moreover $\varpi_{q+1}/\varpi_q=(h_{\tau+q+1}/h_{\tau+q})(1-h_{\tau+q})\ge\kappa/8=:\vartheta$, and $\vartheta\le1$ because $\kappa\le1$ (as $\eps_t\to0$). For residues $d,d'$ modulo $M$, map each $q\equiv d'$ to the unique $q'\in\{q+1,\dots,q+M\}$ with $q'\equiv d$. The map is injective and $\varpi_{q'}\ge\vartheta^{q'-q}\varpi_q\ge\vartheta^M\varpi_q$; hence $P(\text{gap}\equiv d)\ge\vartheta^MP(\text{gap}\equiv d')$, and summing over the $M$ residues $d'$ gives $P(\text{gap}\equiv d)\ge\vartheta^M/M$ for every $d$.
+
+\emph{Player and action.} Given a draw at $t\ge t_1$, the probability that exactly player $i$ has $\xi=1$ is $\eps_t(1-\eps_t)/h_t=(1-\eps_t)/(2-\eps_t)\ge1/3$, and then $\zeta_{i,t}$ is uniform on $A_i$. So the probability that the next draw comes after a gap $q$, is a draw by exactly $i$ and draws the action $a$ is at least $\varpi_q/(3m_i)$. The gap to the next draw, the identity of the player and the action drawn are functions of the variables $\xi,\zeta$ after time $\sigma_\nu$, hence independent of $\F_{\sigma_\nu}$ given $\sigma_\nu$. So on $\{\sigma_\nu\ge t_1\}$, for every $\F_{\sigma_\nu}$-measurable triple, the conditional probability given $\F_{\sigma_\nu}$ that draw $\nu+1$ fits it is at least $q_0:=\vartheta^M/(3M\max_im_i)$, and by iteration $P(\text{draws }\nu+1,\dots,\nu+J\text{ fit }\Pi_\nu\,|\,\F_{\sigma_\nu})\ge q_0^J$.
+
+\emph{Conditional Borel--Cantelli.} Fix a residue class of $\nu$ modulo $J$, $\nu=\nu_0+Jw$, $w=1,2,\dots$. The events $H_w=G_\nu\cap\{\text{draws }\nu+1,\dots,\nu+J\text{ fit }\Pi_\nu\}$ are $\F_{\sigma_{\nu+J}}$-measurable, and $P(H_w\,|\,\F_{\sigma_\nu})\ge q_0^J\,\mathbf 1_{G_\nu}$ once $\sigma_\nu\ge t_1$. By L\'evy's conditional form of the Borel--Cantelli lemma (see for example Durrett, 2019), almost surely $\{H_w\text{ infinitely often}\}$ contains $\{\sum_wP(H_w\,|\,\F_{\sigma_{\nu_0+Jw}})=\infty\}$, which contains $\{G_{\nu_0+Jw}\text{ for infinitely many }w\}$. If $G_\nu$ occurs for infinitely many $\nu$, it does so within some residue class.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:A}}\label{sec:proofA}
+
+Fix an outcome $\omega\in\Omega^\ast$ that also lies in the probability-one events of Lemma~\ref{lem:iso} (for every $L$) and of Lemma~\ref{lem:pattern} (for $M=|S|!$, every $J$, and the countably many choices of $G_\nu$, $\Pi_\nu$ used below). Let $g$ be the limit policies and $T_0$ the time after which the greedy policies equal $g$.
+
+\emph{Use of Lemma~\ref{lem:pattern}.} The events $G_\nu$ and patterns $\Pi_\nu$ used below are computed from the table at time $\sigma_\nu+1$ (its greedy successor map and the state $s_{\sigma_\nu+1}$, both $\F_{\sigma_\nu}$-measurable) and from finitely many fixed parameters (a cycle, a type, an action, a run length); there are countably many such choices. Whenever a residue is to be chosen, we take the smallest one in $\{0,\dots,M-1\}$ with the stated property, so that $\Pi_\nu$ is a measurable function of the table. For late $\nu$ the greedy map is $g$ and stays $g$, play between draws follows $f$, and each draw of a prescribed run is a single draw by a given player with a given action; so the state path through the run is determined at time $\sigma_\nu$, and all residues of the pattern can be fixed then. For the finitely many early $\nu$ the computed pattern may be meaningless, which does no harm.
+
+\emph{Late times.} For an integer $L\ge2|S|$ let $T'_L\ge T_0$ be a time after which there are no two draws at the same time and any two draws are more than $L$ periods apart (Lemma~\ref{lem:iso}). Let $\K$ be the set of cycles $c$ of $f$ such that $s_\sigma\in c$ for infinitely many draw times $\sigma$; this definition does not depend on $L$. By Step~0 below, after $T'_L$ every draw except the first finds play on a cycle of $f$; since there are infinitely many draws and finitely many cycles, $\K\ne\emptyset$. Let $T_L\ge T'_L$ be a time after which no state outside $\Rc$ is visited and every draw happens at a state of a cycle in $\K$. Times after $T_L$ are \emph{late}, and late draw times are the draw times after the first draw after $T_L$.
+
+\step{0 (shape of late play)} Between two late draws play follows $f$: $s_{t+1}=f(s_t)$. The $f$-orbit of any state enters a cycle after at most $|S|-1$ steps, and consecutive draws are more than $L\ge2|S|$ periods apart. Hence at every late draw time $\sigma$, $s_\sigma$ lies on a cycle of $f$ and has been on it for at least $L-|S|$ periods. Since $g$ is the greedy policy of the current table at every state, $\max_aQ_{i,t}(x,a)=Q_{i,t}(x,g_i(x))$ for all $x$ and all late $t$.
+
+\step{1 (structure, part (i))} Let $c\in\K$, $s\in c$, $i$ a player and $a\in A_i$ with $a\ne g_i(s)$. Let $G_\nu$ be the event that the orbit of $s_{\sigma_\nu+1}$ under the greedy successor map of the table at time $\sigma_\nu+1$ ends in $c$. It is $\F_{\sigma_\nu}$-measurable, and it occurs for infinitely many $\nu$: for late $\nu$ it says that play is on $c$ at draw $\nu+1$. Let $\Pi_\nu$ be the one-step pattern $(d,i,a)$, where $d$ is the smallest residue modulo $M=|S|!$ such that every gap $q>|S|$ with $q\equiv d$ gives $f^{q-1}(s_{\sigma_\nu+1})=s$. Such a residue exists because after at most $|S|-1$ steps the orbit runs around $c$, whose length divides $M$; it is computed from the table at time $\sigma_\nu+1$, so it is $\F_{\sigma_\nu}$-measurable. By Lemma~\ref{lem:pattern}, infinitely often draw $\nu+1$ is a single draw by $i$ with action $a$ at state $s$: the type $(s,i,a)$ occurs infinitely often. So $\dev_i(s,a)$ and, by Step~0, the states of its $f$-orbit are visited infinitely often, and the cycle in which this orbit ends is in $\K$ (the next draw finds play there). Conversely, a state visited infinitely often is, at late times, on the current cycle, which then is in $\K$ because the next draw finds play there, or on the orbit of the state reached by a late experiment, which by Step~0 is an experiment at a state of a cycle of $\K$. This gives the description of $\Rc$. Finally, the cycles occupied at successive late draw times form a sequence in which each step follows an arc or stays, and in which every element of $\K$ appears infinitely often; so the graph on $\K$ is strongly connected. If $\K=\{c\}$, every orbit of $\dev_i(s,a)$, $s\in c$, ends in $c$, within $|S|-1$ steps. This proves (i).
+
+\step{2 (repair on the current cycle)} For $x\in\Rc$ let $e_{i,t}(x)=Q_{i,t}(x,g_i(x))-W_i(x)$. When both players play the greedy action at a late time $t$, Step~0 and the definition of $W_i$ give
+\begin{equation}\label{eq:21}
+e_{i,t+1}(s_t)=(1-\alpha)\,e_{i,t}(s_t)+\alpha\delta\,e_{i,t}(f(s_t)).
+\end{equation}
+When $j$ experiments with $b$ at a late time $t$ and $i$ plays the greedy action,
+\begin{equation}\label{eq:22}
+e_{i,t+1}(s_t)=(1-\alpha)\,e_{i,t}(s_t)+\alpha\bigl[-\lambda_i(s_t,b)+\delta\,e_{i,t}(\dev_j(s_t,b))\bigr].
+\end{equation}
+Indeed, in the first case the bracket in \eqref{eq:update} is $u_i(f(s_t))+\delta(W_i(f(s_t))+e_{i,t}(f(s_t)))=W_i(s_t)+\delta e_{i,t}(f(s_t))$, and in the second it is $u_i(\dev_j(s_t,b))+\delta W_i(\dev_j(s_t,b))+\delta e_{i,t}(\dev_j(s_t,b))=W_i(s_t)-\lambda_i(s_t,b)+\delta e_{i,t}(\dev_j(s_t,b))$. A draw whose drawn action is the greedy action gives \eqref{eq:21}. While play runs around a cycle $c$ of length $\ell$ with no draw, only the entries $(x,g_i(x))$, $x\in c$, change, by \eqref{eq:21}, which involves only entries of $c$. If $m$ is the maximum of $|e_{i}|$ over $c$ at some time, every later value is at most $m$ in absolute value (induction on \eqref{eq:21}), and each updated value is at most $(1-\alpha+\alpha\delta)m=\rho m$. After $\ell$ consecutive periods every entry of $c$ has been updated, so the maximum is at most $\rho m$. Hence:
+\begin{equation}\label{eq:23}
+\parbox{.85\linewidth}{given $\eta>0$, choose $L\ge2|S|$ with $\rho^{\lfloor(L-|S|)/|S|\rfloor}B\le\eta$; then at every late draw time $\sigma$, $|e_{i,\sigma}(x)|\le\eta$ for all $x$ on the cycle that contains $s_\sigma$.}
+\end{equation}
+Indeed, the previous draw $\sigma'$ satisfies $\sigma-\sigma'>L$; play is on the cycle of $s_\sigma$ from $\sigma'+|S|$ on, so the cycle entries are updated without draw in at least $L+1-|S|$ consecutive periods, which contain at least $\lfloor(L-|S|)/\ell\rfloor\ge\lfloor(L-|S|)/|S|\rfloor$ full rounds, each multiplying the maximum by at most $\rho$, starting from at most $B$.
+
+\step{3 (values, part (ii))} Let $E^\ast=\limsup_t\max_{x\in\Rc}|e_{i,t}(x)|$. If $E^\ast=0$ there is nothing to prove. Otherwise take $\eta>0$ so small that $\rho(E^\ast+\eta)<E^\ast$, $L$ as in \eqref{eq:23}, and a late time after which all $|e_{i,t}(x)|$, $x\in\Rc$, are at most $E^\ast+\eta$. Every entry $(x,g_i(x))$, $x\in\Rc$, is updated at arbitrarily late times: if $x$ is on a cycle of $\K$, every late sojourn on that cycle lasts at least $L-|S|\ge|S|$ periods without draw and so contains a visit to $x$ without draw; if $x$ is not on a cycle of $\K$, it is visited infinitely often and no draw occurs at $x$ at late times. (Two players never draw at the same late time; when $i$ itself experiments, its greedy entry is not written.) So, at times late enough, each value $e_{i,t}(x)$ is the result of a late update. If that update is \eqref{eq:21}, $|e_{i,t}(x)|\le\rho(E^\ast+\eta)<E^\ast$. If it is \eqref{eq:22}, then $x$ was the state at a draw time, on the current cycle, so by \eqref{eq:23} $|e_{i,t}(x)|\le(1-\alpha)\eta+\alpha\lb_i+\alpha\delta(E^\ast+\eta)$. Taking the limsup, $E^\ast\le\alpha\lb_i+\alpha\delta E^\ast+2\eta$. As $\eta$ is arbitrary, $E^\ast\le\alpha\lb_i/(1-\alpha\delta)=E_i$. This proves (ii).
+
+\step{4 (part (iii))} Let $s$ be on a cycle of $\K$, $a\ne g_i(s)$, $y=\dev_i(s,a)$ and $z_{i,t}=Q_{i,t}(s,a)-W_i(s,a)$. The entry $(s,a)$ changes exactly at experiments of type $(s,i,a)$, which occur infinitely often, and then, by \eqref{eq:update} and Step~0,
+\begin{equation}\label{eq:41}
+z_{i,t+1}=(1-\alpha)\,z_{i,t}+\alpha\delta\,e_{i,t}(y).
+\end{equation}
+Since $|e_{i,t}(y)|\le E^\ast+\eta$ at late times and $\eta$ is arbitrary, $\liminf_tz_{i,t}\ge-\delta E^\ast$. At a late experiment time $\sigma$ of type $(s,i,a)$, the entry $(s,g_i(s))$ of player $i$ is not changed, so $Q_{i,\sigma+1}(s,g_i(s))=W_i(s)+e_{i,\sigma}(s)\le W_i(s)+\eta$ by \eqref{eq:23}, and it is at least $Q_{i,\sigma+1}(s,a)$ because $g_i(s)$ is greedy at time $\sigma+1$. So $W_i(s)+\eta\ge W_i(s,a)+z_{i,\sigma+1}$. Letting $\sigma\to\infty$ and then $\eta\to0$ gives $\mu_i(s,a)\ge-\delta E^\ast\ge-\delta E_i$. This proves (iii).
+
+\step{5 (part (iv), first inequality)} Let $(s,i,a)$ be returning, $s\in c$, $a\ne g_i(s)$. Let $x_1=\dev_i(s,a)$, $x_2=f(x_1)$, \dots, and let $x_{\bar v}$ be the first state of this orbit that lies on $c$ ($\bar v\ge1$; $x_1,\dots,x_{\bar v-1}$ are distinct, not on $c$, and not on any cycle of $f$). Fix a run length $H$, $\eta>0$, and $L$ as in \eqref{eq:23}. Apply Lemma~\ref{lem:pattern} with $G_\nu$ as in Step~1 and $\Pi_\nu$ the pattern of $H$ triples $(d_h,i,a)$, where $d_1$ is chosen as in Step~1 and, for $h\ge2$, $d_h$ is the smallest residue such that every gap $q>|S|$ with $q\equiv d_h$ gives $f^{q-1}(x_1)=s$; this is possible because after each of these experiments the orbit returns to $c$. So there are, at arbitrarily late times, runs of $H$ consecutive draws that are all experiments of type $(s,i,a)$. Consider such a run, at times $\sigma^1<\dots<\sigma^H$.
+
+During the run player $j$ does not experiment, so player $i$'s entries change only by \eqref{eq:21} and \eqref{eq:41}. At each $\sigma^h$, $|e_{i,\sigma^h}(x)|\le\eta$ for $x\in c$, by \eqref{eq:23}. In the excursion after $\sigma^h$, player $i$ updates $(s,a)$ by \eqref{eq:41} at $\sigma^h$, then the greedy entries of $x_1,\dots,x_{\bar v-1}$ in this order by \eqref{eq:21}, each reading the entry of the next state before that entry is updated in this excursion; the entry of $x_{\bar v}\in c$ that $x_{\bar v-1}$ reads has not changed since $\sigma^h$, so it is at most $\eta$ in absolute value. The entries of $x_1,\dots,x_{\bar v-1}$ do not change between the excursions of the run. Write $y^h_v$ for the value of $e_i(x_v)$ after the $h$-th excursion ($v=1,\dots,\bar v-1$) and $y^h_{\bar v}$ for a number with $|y^h_{\bar v}|\le\eta$. Then
+\[
+y^h_v=(1-\alpha)\,y^{h-1}_v+\alpha\delta\,y^{h-1}_{v+1}\quad(v<\bar v-1),\qquad y^h_{\bar v-1}=(1-\alpha)\,y^{h-1}_{\bar v-1}+\alpha\delta\,y^{h-1}_{\bar v}.
+\]
+With $Y_h=\max_{v<\bar v}|y^h_v|$ this gives $Y_h\le(1-\alpha)Y_{h-1}+\alpha\delta\max(Y_{h-1},\eta)\le\rho\max(Y_{h-1},\eta)$, hence $Y_h\le\max(\rho^hB,\eta)\le\eta+B\rho^h$. If $\bar v=1$ ($\dev_i(s,a)$ lies on $c$, possibly $\dev_i(s,a)=s$) there are no transient entries, and \eqref{eq:41} reads a cycle entry, at most $\eta$ in absolute value.
+
+By \eqref{eq:41}, the $h$-th experiment of the run reads $e_i(x_1)$ with $|e_i(x_1)|\le\eta+B\rho^{h-1}$. Split the $H$ updates at $H_0=\lfloor H/2\rfloor$: the last $H-H_0\ge H_0$ updates read values at most $\eta+B\rho^{H_0}$ in absolute value, and they multiply the value of $z$ after the first $H_0$ updates, at most $B$ in absolute value, by $(1-\alpha)^{H-H_0}$. So $z$ after the $H$-th experiment satisfies
+\[
+|z_i|\le\Delta_H:=\delta\bigl(\eta+B\rho^{\lfloor H/2\rfloor}\bigr)+B(1-\alpha)^{\lfloor H/2\rfloor}.
+\]
+At time $\sigma^H+1$, $g_i(s)$ is greedy, so $W_i(s)+\eta\ge Q_{i}(s,g_i(s))\ge Q_i(s,a)=W_i(s,a)+z_i\ge W_i(s,a)-\Delta_H$. Letting $H\to\infty$ and $\eta\to0$ gives $\mu_i(s,a)\ge0$.
+
+\step{6 (part (iv), second inequality)} Let in addition $b\ne g_j(s)$. Use the pattern of Step~5 followed by one more triple: a single draw by $j$ with action $b$ at state $s$ (again possible, since after the $H$-th experiment play returns to $c$). Let $\sigma$ be the time of this last experiment. Just before it, by Step~5, $Q_{i,\sigma}(s,a)\ge W_i(s,a)-\Delta_H$, and $|e_{i,\sigma}(s)|\le\eta$. By \eqref{eq:22} and $|e_{i,\sigma}(\dev_j(s,b))|\le E^\ast+\eta$ at late times,
+\[
+\begin{aligned}
+Q_{i,\sigma+1}(s,g_i(s))&=W_i(s)-\alpha\lambda_i(s,b)+(1-\alpha)e_{i,\sigma}(s)+\alpha\delta e_{i,\sigma}(\dev_j(s,b))\\
+&\le W_i(s)-\alpha\lambda_i(s,b)+\eta+\alpha\delta(E^\ast+\eta).
+\end{aligned}
+\]
+Since $g_i(s)$ is still greedy at time $\sigma+1$ and the entry $(s,a)$ did not change at $\sigma$,
+\[
+W_i(s)-\alpha\lambda_i(s,b)+\eta+\alpha\delta(E^\ast+\eta)\ge W_i(s,a)-\Delta_H .
+\]
+Letting $H\to\infty$ and $\eta\to0$ gives $\mu_i(s,a)\ge\alpha\lambda_i(s,b)-\alpha\delta E^\ast\ge\alpha\lambda_i(s,b)-\alpha\delta E_i$. This completes the proof. \qed
+
+\subsection{Proof of Theorem~\ref{thm:B}}\label{sec:proofB}
+
+Let $I$ be the event that from $t_0$ on there are never two draws at the same time and never two draws within $L$ periods of each other. By Lemma~\ref{lem:iso}, $P(I)\ge1-(1+4L)\sum_{t\ge t_0}\eps_t^2$; this holds for any $\eps_t\in[0,1]$, so the schedule $e^{-\beta t}$, with $\eps_0=1$, is covered. We show that on $I$ the conclusions hold, by induction on $t\ge t_0$, with the following invariants for both players, where $e_i$ and $z_i$ are as in Section~\ref{sec:proofA}, relative to $g$:
+\begin{itemize}
+\item[(J0)] $s_t\in\Rc_c$, and the greedy policies coincide with $g$ on $\Rc_c$;
+\item[(J1)] $|e_i(x)|\le E_i'$ for all $x\in\Rc_c$;
+\item[(J2)] $Q_i(s,a)-W_i(s,a)\le\delta E_i'$ for $s\in c$ and $a\ne g_i(s)$;
+\item[(J3)] the entries $(x,a')$, $x\in\Rc_c\setminus c$, $a'\ne g_i(x)$, have their values of time $t_0$;
+\item[(J4)] if there is a draw at $t$, then $s_t\in c$ and $|e_i(x)|\le\gamma$ for all $x\in c$.
+\end{itemize}
+They hold at $t_0$ by (N0) to (N3) ((J4) by (N1)). Suppose they hold up to time $t$.
+
+\emph{Case 1: no player experiments at $t$.} Then $s_{t+1}=f(s_t)\in\Rc_c$, and each player updates $(s_t,g_i(s_t))$ by \eqref{eq:21} (the maximum at $s_{t+1}$ is the greedy entry, by (J0)), so $|e_i(s_t)|\le(1-\alpha)E_i'+\alpha\delta E_i'\le E_i'$.
+
+\emph{Case 2: exactly one player, say $i$, experiments at $t$, with action $a$.} By (J4), $s_t=s\in c$. Player $i$ updates $(s,a)$ by \eqref{eq:41}: the new value of $z_i$ is at most $(1-\alpha)\delta E_i'+\alpha\delta E_i'=\delta E_i'$, which is (J2). Player $j$ updates $(s,g_j(s))$ by \eqref{eq:22} with the roles of the players exchanged: $|e_j(s)|\le(1-\alpha)\gamma+\alpha\lb_j+\alpha\delta E_j'\le\alpha\lb_j+\gamma+\alpha\delta E_j'=E_j'$, by the definition $E_j'=(\alpha\lb_j+\gamma)/(1-\alpha\delta)$. And $s_{t+1}=\dev_i(s,a)\in\Rc_c$. Two players experimenting at the same time is excluded on $I$.
+
+\emph{Policies after the update.} At a state $s\in c$, for either player, $Q(s,g(s))\ge W(s)-E'$ and $Q(s,a)\le W(s,a)+\delta E'$ for $a\ne g(s)$; by (B1), $W(s)-W(s,a)=\mu(s,a)>(1+\delta)E'$, so $g(s)$ remains the unique maximiser. At a state $x\in\Rc_c\setminus c$, $Q(x,g(x))\ge W(x)-E'>Q(x,a')$ for $a'\ne g(x)$, by (J3) and (N3). The entries $(x,a')$ in (J3) are written only at experiments at $x$, and draws occur only on $c$ by (J4); so (J0) to (J3) hold at $t+1$.
+
+\emph{(J4) at later draw times.} Suppose there is a draw at some $t'>t_0$, and let $\tau$ be the previous draw time, or $\tau=t_0-1$ if there is none. If $\tau=t_0-1$, play has stayed on $c$ since $t_0$ (since $s_{t_0}\in c$ and there was no experiment), only entries of $c$ were updated, by \eqref{eq:21}, and their maximum did not increase (Step~2 of Section~\ref{sec:proofA}): $|e|\le\gamma$ by (N1). Otherwise $t'-\tau>L$. After the draw at $\tau$ the orbit enters $c$ within $|S|-1$ periods, so play is on $c$ in all periods $u\in[\tau+|S|,t']$, and the entries of $c$ are updated without draw in the $t'-\tau-|S|\ge L+1-|S|\ge\ell N_\gamma+1$ periods $u\in[\tau+|S|,t')$, where $N_\gamma=\lceil\ln(\max_iE_i'/\gamma)/\ln(1/\rho)\rceil$. These contain $N_\gamma$ full rounds, each multiplying the maximum of $|e|$ over $c$ by at most $\rho$, starting from at most $E'$ by (J1). So the maximum is at most $\rho^{N_\gamma}E'\le\gamma$ at $t'$, and $s_{t'}\in c$. This proves the invariants for all $t$, hence (a): $s_t$ is outside $c$ only on the orbit segment of at most $|S|-1$ periods after an experiment. For $\eps_t=e^{-\beta t}$, $\sum_{t\ge t_0}\eps_t^2=e^{-2\beta t_0}/(1-e^{-2\beta})$.
+
+(b) is the contraction of Step~2 of Section~\ref{sec:proofA} applied from $\tau$: play is on $c$ from $\tau+|S|$ at the latest, and the periods in $[\tau+|S|,t)$ contain $\lfloor(t-\tau-|S|)/\ell\rfloor$ full rounds, starting from at most $E'$. For the exponential schedule, $P(\text{some draw at or after }t)\le\sum_{v\ge t}2\eps_v=2e^{-\beta t}/(1-e^{-\beta})$.
+
+(c) Let $N_t$ be the number of draws up to $t$, the sum of the independent indicators $\chi_v$ with $P(\chi_v=1)=h_v\le2\eps_v$. Since $\sum_v\mathrm{Var}(\chi_v)/v^2\le\sum_v1/v^2<\infty$, Kolmogorov's strong law gives $(N_t-\mathrm EN_t)/t\to0$ almost surely, and $\mathrm EN_t/t=(1/t)\sum_{v\le t}h_v\to0$ because $h_v\to0$. So $N_t/t\to0$ almost surely. The number of periods up to $t$ outside $c$ is at most $(|S|-1)N_t$. The periods on $c$ form at most $N_t+1$ maximal stretches without draw; on each stretch the sum of payoffs differs from the length of the stretch times the average payoff over the cycle by at most $2\ell\max|u_i|$. Hence the average payoff up to $t$ differs from the cycle average by $O(N_t/t)\to0$. \qed
+
+\subsection{Proof of Proposition~\ref{prop:ladder}}\label{sec:proofD}
+
+Throughout, $c=\{(p,p)\}$, and for a firm $i$ the state reached when the rival $j$ charges $b\ne p$ at $(p,p)$ is $o_b=\dev_j((p,p),b)$, and the state reached when $i$ itself charges $a\ne p$ is $o'_a=\dev_i((p,p),a)$. Both have unequal coordinates, also when $a$ or $b$ is a ladder price, so they are ``other'' states in Definition~\ref{def:ladder}. Write $pp=(p,p)$ and $r_hr_h=(r_h,r_h)$.
+
+\begin{lemma}[Values of the configuration]\label{lem:laddervalues}
+For both firms: $W(pp)=v$; $W(r_hr_h)=\sum_{h'=h+1}^k\delta^{h'-h-1}\pi(r_{h'})+\delta^{k-h}v$ for $h=1,\dots,k$ (so $W(r_kr_k)=v$); $W(o)=V$ for every state $o$ other than $pp$ and $r_1r_1,\dots,r_kr_k$; $W(pp,a)=\pid(a\,|\,p)+\delta V$ for $a\ne p$; and $\lambda((p,p),b)=v-\pih(p\,|\,b)-\delta V$. Moreover $v-\delta V=X$, so $\mu(a)=X-\pid(a\,|\,p)$, $\lambda(b)=X-\pih(p\,|\,b)$, $\mu_{\min}=X-\pid^\ast=\delta\,\PUN-\GAIN$ and $\lambda_{\max}=X-\pih^{\min}$.
+\end{lemma}
+
+\begin{proof}
+At $pp$ both charge $p$, so $W(pp)=\pi(p)+\delta W(pp)$ and $W(pp)=v$. At $r_kr_k$ both charge $p$: $W(r_kr_k)=\pi(p)+\delta v=v$; at $r_hr_h$, $h<k$, both charge $r_{h+1}$: $W(r_hr_h)=\pi(r_{h+1})+\delta W(r_{h+1}r_{h+1})$, and backward induction gives the formula. At an other state both charge $r_1$: $W(o)=\pi(r_1)+\delta W(r_1r_1)=\sum_{h=1}^k\delta^{h-1}\pi(r_h)+\delta^kv=V$. A one-shot deviation by $i$ to $a$ at $pp$ gives $i$ the profit $\pi(a;p)$ and leads to $o'_a$, so $W(pp,a)=\pid(a\,|\,p)+\delta V$; an experiment $b$ of the rival gives $i$ the profit $\pi(p;b)$ and leads to $o_b$, which gives $\lambda((p,p),b)$. Finally $v-\delta^{k+1}v=\pi(p)\sum_{h=0}^{k}\delta^h$, so $v-\delta V=\pi(p)+\delta\sum_{h=1}^k\delta^{h-1}\pi(p)-\delta\sum_{h=1}^k\delta^{h-1}\pi(r_h)=\pi(p)+\delta\,\PUN=X$. The remaining identities follow, with $\GAIN=\pid^\ast-\pi(p)$.
+\end{proof}
+
+\emph{Updates of firm $i$.} Let both firms follow $\Lad$ except at experiments, and let $e(x)$ denote firm $i$'s error $Q_i(x,g_i(x))-W_i(x)$. By \eqref{eq:21}, \eqref{eq:22}, \eqref{eq:41} and Lemma~\ref{lem:laddervalues}, whenever the maxima read are the greedy entries:
+\begin{itemize}
+\item an experiment $b$ of the rival at $pp$ (the \emph{kick}): $e(pp)\leftarrow(1-\alpha)e(pp)+\alpha(-\lambda(b)+\delta e(o_b))$; then, in the following periods, $e(o_b)\leftarrow(1-\alpha)e(o_b)+\alpha\delta e(r_1r_1)$; $e(r_hr_h)\leftarrow(1-\alpha)e(r_hr_h)+\alpha\delta e(r_{h+1}r_{h+1})$ for $h<k$; and $e(r_kr_k)\leftarrow(1-\alpha)e(r_kr_k)+\alpha\delta e(pp)$, which reads the kicked value of $e(pp)$;
+\item an own experiment $a$ at $pp$: $z_a\leftarrow(1-\alpha)z_a+\alpha\delta e(o'_a)$ with $z_a=Q_i(pp,a)-W(pp,a)$; then the same chain from $o'_a$, in which $e(r_kr_k)$ reads an $e(pp)$ that was not kicked;
+\item a period at $pp$ without experiment: $e(pp)\leftarrow(1-\alpha+\alpha\delta)e(pp)=\rho\,e(pp)$.
+\end{itemize}
+In each chain the entry of a state is updated before the entry of the next state, so it reads the value of the next state from before the current excursion; and the state at position $h$ of a return path reads the state at position $h+1$, with position $k+2$ meaning $pp$.
+
+\emph{Proof of (a).} Let $\omega$ be as in Section~\ref{sec:proofA}, in the event of the statement, and let $g$ be the limit policies. Since $g$ coincides with $\Lad$ on $\Rc$ and $\Rc$ is closed under $f$, every cycle of $f$ contained in $\Rc$ is a cycle of the successor map of $\Lad$, whose only cycle is $c=\{(p,p)\}$: every other state leads to $(p,p)$ within $k+1$ steps. By Theorem~\ref{thm:A}(i) the cycles of $\K$ lie in $\Rc$, so $\K=\{c\}$ and every deviation from $c$ is returning. Let $a^\ast$ be a maximiser of $\pid(a\,|\,p)$ over $a\ne p$, so that $\mu(a^\ast)=\mu_{\min}$, and $b^\ast$ a minimiser of $\pih(p\,|\,b)$ over $b\ne p$, so that $\lambda(b^\ast)=\lambda_{\max}$.
+
+Fix $H$, $\eta>0$ and $L$ as in \eqref{eq:23}. Apply Lemma~\ref{lem:pattern} with $G_\nu$ as in Step~1 of Section~\ref{sec:proofA} and the pattern of $2H$ triples: $H$ triples $(d,i,a^\ast)$ followed by $H$ triples $(d,j,b^\ast)$, with residues chosen as in Steps~1 and~5 (since $c$ is a fixed point of $f$ and every state of $\Rc$ reaches it within $k+1$ steps, every gap $q>|S|$ finds play at $(p,p)$). There are, at arbitrarily late times, runs of $H$ experiments of type $(pp,i,a^\ast)$ followed by $H$ experiments of type $(pp,j,b^\ast)$.
+
+\emph{First run.} The first run is the run of Step~5 of Section~\ref{sec:proofA} with $s=pp$ and $a=a^\ast$; it gives, after its last experiment, $z_{a^\ast}\ge-\Delta_H$, that is $Q_i(pp,a^\ast)\ge W(pp,a^\ast)-\Delta_H=v-\mu_{\min}-\Delta_H$. During the second run the entry $(pp,a^\ast)$ of firm $i$ does not change, because it changes only at experiments of type $(pp,i,a^\ast)$.
+
+\emph{Second run.} During the second run firm $i$ does not experiment, and its entries change only by the kick, by the chain after it, and by periods at $pp$ without experiment. Before each kick, $|e(pp)|\le\eta$ by \eqref{eq:23}. Let $\varphi_n$ be the kicked value of $e(pp)$ in the $n$-th excursion of the second run, and let $x^n_0$ and $x^n_h$ ($h=1,\dots,k$) be the values of $e(o_{b^\ast})$ and $e(r_hr_h)$ after it; $x^0_0,\dots,x^0_k$ are the values at the start of the second run, at most $B$ in absolute value. The updates give
+\begin{gather*}
+\varphi_n=(1-\alpha)\eta_n-\alpha\lambda_{\max}+\alpha\delta\,x^{n-1}_0,\qquad |\eta_n|\le\eta,\\
+x^n_h=(1-\alpha)\,x^{n-1}_h+\alpha\delta\,x^{n-1}_{h+1}\ (0\le h<k),\qquad x^n_k=(1-\alpha)\,x^{n-1}_k+\alpha\delta\,\varphi_n .
+\end{gather*}
+Substituting $\varphi_n$, the vector $x^n=(x^n_0,\dots,x^n_k)$ satisfies $x^n=\Gamma x^{n-1}+\psi^n$, where the matrix $\Gamma$ has the entries $1-\alpha$ on the diagonal, $\alpha\delta$ above the diagonal in the rows $h<k$, and $\alpha^2\delta^2$ in row $k$, column $0$, and $\psi^n$ is zero except for its last component $\alpha\delta\bigl((1-\alpha)\eta_n-\alpha\lambda_{\max}\bigr)$. The matrix $\Gamma$ is non-negative with row sums $\rho$ (rows $h<k$) and $1-\alpha+\alpha^2\delta^2\le\rho$ (row $k$, since $\alpha\delta\le1$), so $\|\Gamma\|_\infty\le\rho<1$. For $\eta=0$ the fixed point $\bar x$ of $x\mapsto\Gamma x+\psi$, with $\psi$ the forcing for $\eta_n=0$, satisfies $\bar x_k=\delta\bar\varphi$, $\bar x_h=\delta\bar x_{h+1}$, hence $\bar x_h=\delta^{k+1-h}\bar\varphi$ and $\bar x_0=\delta^{k+1}\bar\varphi$, where $\bar\varphi=-\alpha\lambda_{\max}+\alpha\delta\bar x_0=-\alpha\lambda_{\max}+\alpha\delta^{k+2}\bar\varphi$, that is $\bar\varphi=-\mus(\alpha)$. The deviation $x^n-\bar x$ satisfies $\|x^n-\bar x\|_\infty\le\rho\|x^{n-1}-\bar x\|_\infty+\alpha\delta\eta$, so, as $\|\bar x\|_\infty\le|\mus(\alpha)|$, $\|x^n-\bar x\|_\infty\le\rho^n(B+|\mus(\alpha)|)+\alpha\delta\eta/(1-\rho)$. Since $\varphi_n-\bar\varphi=(1-\alpha)\eta_n+\alpha\delta(x^{n-1}_0-\bar x_0)$, therefore
+\[
+\varphi_n\le-\mus(\alpha)+\eta+\alpha\delta\Bigl(\rho^{n-1}\bigl(B+|\mus(\alpha)|\bigr)+\frac{\alpha\delta\eta}{1-\rho}\Bigr).
+\]
+At the time of the $H$-th kick, $g_i(pp)=p$ is still greedy and the entry $(pp,a^\ast)$ has not changed, so
+\[
+v+\varphi_H=Q_i(pp,p)\ge Q_i(pp,a^\ast)\ge v-\mu_{\min}-\Delta_H .
+\]
+Letting $H\to\infty$ and then $\eta\to0$ gives $\mu_{\min}\ge\mus(\alpha)$. If $\mu_{\min}<0$, Theorem~\ref{thm:A}(iv) ($\mu\ge0$ for returning deviations) already excludes the event; if $\mu_{\min}=0<\lambda_{\max}$, then $\mus(\alpha)>0=\mu_{\min}$, since $1-\alpha\delta^{k+2}>0$. This proves (a); (S) was not used.
+
+\emph{Proof of (b).} Let $I$ be the event of Section~\ref{sec:proofB} with the present $L$; $P(I)\ge1-(1+4L)\sum_{t\ge t_0}\eps_t^2$. On $I$ we show by induction on $t\ge t_0$ the following invariants for both firms (each written for firm $i$, with $\mus=\mus(\alpha)$):
+\begin{itemize}
+\item[(K1)] $e(pp)\in[-\mus-\gamma,\gamma]$, and $e(pp)\in[-\gamma,\gamma]$ at draw times;
+\item[(K2)] $e(r_hr_h)\in[-\delta^{k+1-h}\mus-\gamma,\gamma]$ for $h=1,\dots,k$, and $e(o)\in[-\delta^{k+1}\mus-\gamma,\gamma]$ for every state $o$ reached by a unilateral deviation at $pp$;
+\item[(K3)] $z_a=Q_i(pp,a)-W(pp,a)\le\gamma$ for $a\ne p$;
+\item[(K4)] the entries $(x,a')$ at the states $x$ of the return paths, with $a'$ not the prescribed action, have their values of time $t_0$, and the greedy policies coincide with $\Lad$ on $\Rc_c$;
+\item[(K5)] if there is a draw at $t$, then $s_t=(p,p)$.
+\end{itemize}
+The exponent $k+1-h$ for $r_hr_h$, at position $h+1$, and $k+1$ for a deviation state, at position $1$, are the exponents $k+2-(\text{position})$ of the statement, so the invariants hold at $t_0$ by assumption.
+
+\emph{Every update maps the invariant intervals into themselves.} A chain update at a state with lower end $-\delta^{\upsilon}\mus-\gamma$ reads a state with lower end $-\delta^{\upsilon-1}\mus-\gamma$ ($\upsilon=1,\dots,k+1$; for $\upsilon=1$ the state read is $pp$, with lower end $-\mus-\gamma$ by (K1)) and gives at least
+\[
+-(1-\alpha)(\delta^{\upsilon}\mus+\gamma)-\alpha\delta(\delta^{\upsilon-1}\mus+\gamma)=-\delta^{\upsilon}\mus-\rho\gamma\ge-\delta^{\upsilon}\mus-\gamma,
+\]
+and at most $(1-\alpha)\gamma+\alpha\delta\gamma\le\gamma$. The kick at a draw time, where $e(pp)\in[-\gamma,\gamma]$ by (K1), gives at least
+\[
+-(1-\alpha)\gamma-\alpha\lambda(b)-\alpha\delta(\delta^{k+1}\mus+\gamma)\ge-(\alpha\lambda_{\max}+\alpha\delta^{k+2}\mus)-\rho\gamma=-\mus-\rho\gamma\ge-\mus-\gamma,
+\]
+using $\lambda(b)\le\lambda_{\max}$ and $\mus(1-\alpha\delta^{k+2})=\alpha\lambda_{\max}$, and at most $(1-\alpha)\gamma-\alpha\lambda(b)+\alpha\delta\gamma\le\gamma$, because $\lambda(b)\ge0$ by (S). An own experiment gives $z_a\le(1-\alpha)\gamma+\alpha\delta\gamma\le\gamma$, since $e(o'_a)\le\gamma$. A period at $pp$ without experiment multiplies $e(pp)$ by $\rho\in(0,1)$, which keeps it in its interval.
+
+\emph{Greedy actions.} At $pp$: $Q_i(pp,p)=v+e(pp)\ge v-\mus-\gamma>v-\mu_{\min}+\gamma\ge W(pp,a)+\gamma\ge Q_i(pp,a)$ for $a\ne p$, by $\mu_{\min}>\mus+2\gamma$, $W(pp,a)=v-\mu(a)\le v-\mu_{\min}$ and (K3). At a state $x$ at position $h$ of a return path, the greedy entry is at least $W(x)-\delta^{k+2-h}\mus-\gamma$, which exceeds the other entries by the assumption at $t_0$ and (K4).
+
+\emph{The other entries are never written, and draws find play at $pp$.} By (K5), on $I$ every draw finds play at $(p,p)$: the excursion after a draw at $\tau$ returns to $(p,p)$ at $\tau+k+2$, and the next draw comes after more than $L>k+2$ periods. So the entries $(x,a')$ of (K4) are never written and the greedy policies keep coinciding with $\Lad$ on $\Rc_c$. A draw whose drawn action is the prescribed one is a period without experiment, and two draws at the same time are excluded on $I$.
+
+\emph{Repair between draws.} After a draw at $\tau$ the entry $(pp,p)$ is updated at the times $\tau+k+2,\dots,t'-1$, where $t'>\tau+L$ is the next draw time: at least $t'-\tau-k-2\ge L-k-1$ times, each multiplying $|e(pp)|$ by $\rho$. Starting from at most $\mus+\gamma$, $L-k-1\ge\lceil\ln((\mus+\gamma)/\gamma)/\ln(1/\rho)\rceil$ updates bring it to at most $\gamma$, which is (K1) at $t'$. (If there is no draw before $t'$ after $t_0$, $e(pp)$ only contracted from $[-\gamma,\gamma]$.) This completes the induction and gives the first statement of (b). The rate follows from the same count: $|e_{i,t}(pp)|\le(\mus+\gamma)\rho^{t-\tau-k-2}$ for $t\ge\tau+k+2$. The long-run average profit is $\pi(p)$ by the argument of Theorem~\ref{thm:B}(c), with at most $k+1$ periods away from $(p,p)$ after each draw.
+
+\emph{Proof of (c).} The identity $\mu_{\min}(1-\alpha\delta^{k+2})-\alpha\lambda_{\max}=\mu_{\min}-\alpha(\lambda_{\max}+\mu_{\min}\delta^{k+2})=(\lambda_{\max}+\mu_{\min}\delta^{k+2})(\alpha_{\max}-\alpha)$ shows, when $\lambda_{\max}+\mu_{\min}\delta^{k+2}>0$, that $\mu_{\min}>\mus(\alpha)$ if and only if $\alpha<\alpha_{\max}$; under (S), $\lambda_{\max}\ge0$, so the condition holds when $\mu_{\min}>0$. With $a'=\alpha/(1-\alpha\delta^{k+2})$, $\mu_{\min}>\mus(\alpha)$ reads $X-\pid^\ast>a'(X-\pih^{\min})$, that is
+\[
+(1-a')(X-\pid^\ast)>a'\bigl(\pid^\ast-\pih^{\min}\bigr).
+\]
+The condition $a'<1$ is $\alpha(1+\delta^{k+2})<1$; then, dividing by $1-a'$ and using $X-\pid^\ast=\delta\,\PUN-\GAIN$ (Lemma~\ref{lem:laddervalues}), this is \eqref{eq:intro}. Note $a'/(1-a')=\alpha/(1-\alpha(1+\delta^{k+2}))$. Finally, under (S) and $\pid^\ast\ge\pih^{\min}$: $\mu_{\min}>a'\lambda_{\max}\ge0$, so $\mu_{\min}>0$ and $\lambda_{\max}=X-\pih^{\min}\ge X-\pid^\ast=\mu_{\min}>0$, hence $a'<\mu_{\min}/\lambda_{\max}\le1$.
+
+\emph{Proof of (d).} Fix $\gamma$ as in the statement and $L$ as in (b). By (E2) choose $t_0$ with $(1+4L)\sum_{t\ge t_0}\eps_t^2<1$. With probability $\prod_{t<t_0}(1-\eps_t)^2>0$ there is no draw before $t_0$. On that event play stays at $(p,p)$, only the entries $(pp,p)$ are updated, each time multiplying $e(pp)$ by $\rho$, so the conditions of (b) still hold at $t_0$. The events ``no draw before $t_0$'' and $I$ (from $t_0$ on) depend on disjoint sets of independent variables, so with probability at least $\prod_{t<t_0}(1-\eps_t)^2\bigl(1-(1+4L)\sum_{t\ge t_0}\eps_t^2\bigr)>0$ both occur. Then the greedy policies coincide with $\Lad$ on $\Rc_c$ for all $t\ge0$, and the entries at states outside $\Rc_c$ are never written, since those states are never visited; so the greedy policies never change. \qed
+
+\section{Limits}\label{sec:limits}
+
+\paragraph{Two firms and one-period memory.} All results are for two players with one-period memory. For three or more firms the isolation constant, the pattern lemma, the definition of deviations and impacts with several rivals, and the updates of firms that neither experiment nor are the firm considered would have to be redone; the extension is open. Longer memory is not treated.
+
+\paragraph{Settled policies only.} Theorem~\ref{thm:A} and Proposition~\ref{prop:ladder}(a) restrict policies that settle. Cooperative play can persist while the policies keep changing; such outcomes are not covered.
+
+\paragraph{The exploration schedule.} Theorem~\ref{thm:A} and Proposition~\ref{prop:ladder}(a) need $\sum_t\eps_t=\infty$, so they do not apply to the schedule $\eps_t=e^{-\beta t}$ of Calvano et al.\ (2020), under which exploration stops and any configuration absorbing for greedy play can be the limit. Theorem~\ref{thm:B} and Proposition~\ref{prop:ladder}(b) hold for every schedule.
+
+\paragraph{Which outcome, and how likely.} Nothing is shown about which outcome is reached from a given initial table, about the probability of reaching the sets of Theorem~\ref{thm:B} and Proposition~\ref{prop:ladder}(b), or about the time this takes. Theorem~\ref{thm:B} is local.
+
+\paragraph{The threshold.} The boundary case $\alpha=\alpha_{\max}$ is open. Condition (S) is needed for the sufficiency half of Proposition~\ref{prop:ladder}; without it the threshold is not sharp. The configurations of Definition~\ref{def:ladder} are a particular class; other punishment schemes have their own margins and impacts, to which Theorems~\ref{thm:A} and~\ref{thm:B} apply but for which the gap of Remark~\ref{rem:gap} is not closed here.
+
+\paragraph{The level of prices.} In the logit game the conditions admit the monopoly price for all learning rates of the simulated range once punishments of two periods are allowed. They do not explain the simulated profit gain of about $0.85$.
+
+\paragraph{Computations.} The thresholds and the simulations of Section~\ref{sec:logit} are computed in floating point; the closed forms they use are checked symbolically. The proofs are not machine-checked.
+
+\section{How this work was carried out}\label{sec:ai}
+
+{\sloppy The modeling work in this paper was carried out by the author with the use of Claude Fable~5.2 (Anthropic), under the author's direction and step-by-step guidance. The author chose the problem, directed the work and decided which results to pursue. Under that direction the AI system was used to derive and check the proofs, to write the programs, to run the computations and to draft the text. The author has read the statements of the results and followed the overall structure of the proofs, but has not checked every argument line by line. The line-by-line verification was delegated to separate AI-assisted checks of the arguments, with corrections where needed. The author is responsible for the content and for any errors. The results have not yet been peer reviewed.\par}
+
+\textbf{Status of the claims:} \emph{Proved in the text:} Theorems~\ref{thm:A} and~\ref{thm:B}, Proposition~\ref{prop:ladder}, Corollary~\ref{cor:wsls}, Lemmas~\ref{lem:iso}, \ref{lem:bounds}, \ref{lem:pattern} and~\ref{lem:laddervalues}, and the statements of Remarks~\ref{rem:gap} and~\ref{rem:exp}. \emph{Closed forms checked in exact arithmetic by a program:} the fixed point of the second run in the proof of Proposition~\ref{prop:ladder}(a), the identities of Lemma~\ref{lem:laddervalues}, the form in primitives and the threshold identity of Proposition~\ref{prop:ladder}(c) for $k=1,\dots,5$, the margin and impact of Corollary~\ref{cor:wsls}, and the ratio of Remark~\ref{rem:gap}. \emph{Computed in floating point:} all numbers of Section~\ref{sec:logit} and of the worked example in Section~\ref{sec:intro} (thresholds, primitives of the logit game, exact iteration of the experiment pattern, tests with random experiments, simulations). \emph{Taken from the literature:} the parameters and the reported results of Calvano et al.\ (2020), and the results of other works described in Section~\ref{sec:lit}; the proofs here do not use them. \emph{Open:} the boundary $\alpha=\alpha_{\max}$, more than two firms, and which outcome is reached.
+
+\textbf{Earlier work:} The threshold of Corollary~\ref{cor:wsls} and a sufficient condition based on it, the probability bound for two experiments close in time, the argument for lock-in with positive probability and the necessity of punishment followed by return are due, for the prisoner's dilemma, to Liu, Xu and Zhao (2026), whose Theorem~1 also gives a positive limiting frequency of cooperation; the informal argument against grim trigger is due to Calvano et al.\ (2020); local stability of strict subgame-perfect equilibria under decreasing learning rates is due to Ashkenazi-Golan et al.\ (2026); absorption once exploration ends is due to Chica, Guo and Lerman (2026). What this paper adds: the necessity statements with the learning rate for general finite two-player games (Theorem~\ref{thm:A}), the lock-in theorem with explicit margin and probability for general games (Theorem~\ref{thm:B}), and the sharp threshold for prices with punishment ladders (Proposition~\ref{prop:ladder}), including the necessity half in the prisoner's dilemma. Statements about arXiv papers refer to the versions given in the references, those about Calvano et al.\ (2020) to its accepted manuscript and those about den Boer, Meylahn and Schinkel (2026) to its discussion-paper version. For Abreu (1986, 1988), Asker, Fershtman and Pakes (2022), Dolgopolov (2024), Eschenbaum and Meylahn (2026), Klein (2021), Nowak and Sigmund (1993), Waltman and Kaymak (2008), Watkins and Dayan (1992) and Xu and Zhao (2026) we rely on the main findings stated in their abstracts or in other works and have not checked their arguments.
+
+\textbf{Limits:} They are listed in Section~\ref{sec:limits}. In short: two firms and one-period memory; settled policies only; Theorem~\ref{thm:A} does not apply to the exponential schedule; nothing about which outcome is reached; Theorem~\ref{thm:B} is local; the boundary $\alpha=\alpha_{\max}$ and more than two firms are open; condition (S) is needed for sufficiency.
+
+{\sloppy\textbf{Programs and saved outputs:} The programs and their saved outputs are at \url{https://github.com/tatashbar/learning-rates-sustained-prices}. The programs are written in Python 3.11.0 and use NumPy, Numba and SymPy (versions in \prog{requirements.txt}); they run from the repository root, for example \prog{python code/reproduce_all.py}; \prog{code/README.md} gives the command, the run time and the saved output of each, and \prog{code/reproduce_all.py} runs all of them (option \prog{--quick} for a short version of the simulations). \prog{code/qlearning.py} is the shared library (exact update rule, logit game, policy values, cycles); \prog{code/ladder_threshold.py} computes $\alpha_{\max}$ (Table~\ref{tab:alpha}, \prog{results/ladder_threshold.txt}); \prog{code/threshold_iteration.py} iterates the experiment pattern of the proof of Proposition~\ref{prop:ladder}(a) (\prog{results/threshold_iteration.txt}); \prog{code/lockin_test.py} runs isolated and random experiments from the tables of Proposition~\ref{prop:ladder}(b) and Theorem~\ref{thm:B} (\prog{results/lockin_test.txt}); \prog{code/simulate_pricing.py} runs the simulations of Table~\ref{tab:sim} (\prog{results/simulation_table.csv}, \prog{results/simulation_sessions.csv}); \prog{code/identities.py} checks the closed forms in exact arithmetic (\prog{results/identities.txt}). The proofs establish the results; the programs check the computed statements.\par}
+
+\begin{thebibliography}{99}
+
+\bibitem[\citeauthoryear{Abreu}{1986}]{abreu86} Abreu, D. (1986). Extremal equilibria of oligopolistic supergames. \emph{Journal of Economic Theory}, 39(1), 191--225. \href{https://doi.org/10.1016/0022-0531(86)90025-6}{doi:10.1016/0022-0531(86)90025-6}.
+
+\bibitem[\citeauthoryear{Abreu}{1988}]{abreu88} Abreu, D. (1988). On the theory of infinitely repeated games with discounting. \emph{Econometrica}, 56(2), 383--396. \href{https://doi.org/10.2307/1911077}{doi:10.2307/1911077}.
+
+\bibitem[\citeauthoryear{Ashkenazi-Golan et al.}{2026}]{ag} Ashkenazi-Golan, G., Mergoni Cecchelli, D., Plumb, E., and Possnig, C. (2026). The bounds of algorithmic collusion: Q-learning, gradient learning, and the folk theorem. arXiv:2411.12725, version~3 (first version 2024). \href{https://arxiv.org/abs/2411.12725}{arXiv:2411.12725}.
+
+\bibitem[\citeauthoryear{Asker, Fershtman and Pakes}{2022}]{afp} Asker, J., Fershtman, C., and Pakes, A. (2022). Artificial intelligence, algorithm design, and pricing. \emph{AEA Papers and Proceedings}, 112, 452--456. \href{https://doi.org/10.1257/pandp.20221059}{doi:10.1257/pandp.20221059}.
+
+\bibitem[\citeauthoryear{Banchio and Mantegazza}{2022}]{bm} Banchio, M., and Mantegazza, G. (2022). Artificial intelligence and spontaneous collusion. arXiv:2202.05946, version~5 (2023). \href{https://arxiv.org/abs/2202.05946}{arXiv:2202.05946}.
+
+\bibitem[\citeauthoryear{Bertrand et al.}{2025}]{bdcg} Bertrand, Q., Duque, J. A., Calvano, E., and Gidel, G. (2025). Self-play Q-learners can provably collude in the iterated prisoner's dilemma. In \emph{Proceedings of the 42nd International Conference on Machine Learning}, Proceedings of Machine Learning Research 267, 3952--3975. arXiv:2312.08484. \href{https://arxiv.org/abs/2312.08484}{arXiv:2312.08484}.
+
+\bibitem[\citeauthoryear{Calvano et al.}{2020}]{calvano} Calvano, E., Calzolari, G., Denicol\`o, V., and Pastorello, S. (2020). Artificial intelligence, algorithmic pricing, and collusion. \emph{American Economic Review}, 110(10), 3267--3297. \href{https://doi.org/10.1257/aer.20190623}{doi:10.1257/aer.20190623}.
+
+\bibitem[\citeauthoryear{Chica, Guo and Lerman}{2026}]{cgl} Chica, C., Guo, Y., and Lerman, G. (2026). Learning to charge more: how Q-learning firms lock in supracompetitive prices. arXiv:2505.22909, version~2 (first version 2025). \href{https://arxiv.org/abs/2505.22909}{arXiv:2505.22909}.
+
+\bibitem[\citeauthoryear{den Boer, Meylahn and Schinkel}{2026}]{dms} den Boer, A. V., Meylahn, J. M., and Schinkel, M. P. (2026). Artificial collusion: examining supracompetitive pricing by Q-learning algorithms. \emph{Management Science}, article mnsc.2024.08557. \href{https://doi.org/10.1287/mnsc.2024.08557}{doi:10.1287/mnsc.2024.08557}. Discussion-paper version: Tinbergen Institute Discussion Paper TI 2022-067/VII.
+
+\bibitem[\citeauthoryear{Dolgopolov}{2024}]{dolgopolov} Dolgopolov, A. (2024). Reinforcement learning in a prisoner's dilemma. \emph{Games and Economic Behavior}, 144, 84--103. \href{https://doi.org/10.1016/j.geb.2024.01.004}{doi:10.1016/j.geb.2024.01.004}.
+
+\bibitem[\citeauthoryear{Durrett}{2019}]{durrett} Durrett, R. (2019). \emph{Probability: Theory and Examples}, 5th edition. Cambridge University Press. \href{https://doi.org/10.1017/9781108591034}{doi:10.1017/9781108591034}.
+
+\bibitem[\citeauthoryear{Eschenbaum and Meylahn}{2026}]{em} Eschenbaum, N., and Meylahn, J. M. (2026). Auditing algorithmic collusion from strategy graphs. arXiv:2608.07098, version~1. \href{https://arxiv.org/abs/2608.07098}{arXiv:2608.07098}.
+
+\bibitem[\citeauthoryear{Klein}{2021}]{klein} Klein, T. (2021). Autonomous algorithmic collusion: Q-learning under sequential pricing. \emph{RAND Journal of Economics}, 52(3), 538--558. \href{https://doi.org/10.1111/1756-2171.12383}{doi:10.1111/1756-2171.12383}.
+
+\bibitem[\citeauthoryear{Liu, Xu and Zhao}{2026}]{lxz} Liu, H., Xu, Z., and Zhao, W. (2026). Memory-based algorithmic collusion. arXiv:2612.18408, version~1. \href{https://arxiv.org/abs/2612.18408}{arXiv:2612.18408}.
+
+\bibitem[\citeauthoryear{Lopes de Moraes and De-Losso}{2026}]{lm} Lopes de Moraes, K., and De-Losso, R. (2026). Algorithmic collusion without deterrence: auditing the punishment mechanism in Q-learning pricing agents. arXiv:2610.21867, version~2. \href{https://arxiv.org/abs/2610.21867}{arXiv:2610.21867}.
+
+\bibitem[\citeauthoryear{Meylahn and Janssen}{2022}]{mj} Meylahn, J. M., and Janssen, L. (2022). Limiting dynamics for Q-learning with memory one in symmetric two-player, two-action games. \emph{Complexity}, 2022, article 4830491. \href{https://doi.org/10.1155/2022/4830491}{doi:10.1155/2022/4830491}.
+
+\bibitem[\citeauthoryear{Meylahn and Sch\"afer}{2026}]{ms} Meylahn, J. M., and Sch\"afer, M. (2026). Equilibrium stability as a driver of cooperation among Q-learners. arXiv:2607.13607, version~1. \href{https://arxiv.org/abs/2607.13607}{arXiv:2607.13607}.
+
+\bibitem[\citeauthoryear{Nowak and Sigmund}{1993}]{ns} Nowak, M., and Sigmund, K. (1993). A strategy of win-stay, lose-shift that outperforms tit-for-tat in the prisoner's dilemma game. \emph{Nature}, 364(6432), 56--58. \href{https://doi.org/10.1038/364056a0}{doi:10.1038/364056a0}.
+
+\bibitem[\citeauthoryear{Usui and Ueda}{2021}]{uu} Usui, Y., and Ueda, M. (2021). Symmetric equilibrium of multi-agent reinforcement learning in repeated prisoner's dilemma. \emph{Applied Mathematics and Computation}, 409, article 126370. \href{https://doi.org/10.1016/j.amc.2021.126370}{doi:10.1016/j.amc.2021.126370}.
+
+\bibitem[\citeauthoryear{Waltman and Kaymak}{2008}]{wk} Waltman, L., and Kaymak, U. (2008). Q-learning agents in a Cournot oligopoly model. \emph{Journal of Economic Dynamics and Control}, 32(10), 3275--3293. \href{https://doi.org/10.1016/j.jedc.2008.01.003}{doi:10.1016/j.jedc.2008.01.003}.
+
+\bibitem[\citeauthoryear{Watkins and Dayan}{1992}]{wd} Watkins, C. J. C. H., and Dayan, P. (1992). Q-learning. \emph{Machine Learning}, 8(3--4), 279--292. \href{https://doi.org/10.1007/BF00992698}{doi:10.1007/BF00992698}.
+
+\bibitem[\citeauthoryear{Xu and Zhao}{2026}]{xz} Xu, Z., and Zhao, W. (2026). Memoryless algorithmic collusion: sure to fail, slow to fall. arXiv:2409.01147, version~2 (first version 2024). \href{https://arxiv.org/abs/2409.01147}{arXiv:2409.01147}.
+
+\end{thebibliography}
+\end{document}

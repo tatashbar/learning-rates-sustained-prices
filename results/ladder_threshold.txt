@@ -1,0 +1,55 @@
+Learning-rate threshold alpha_max(p; ladder), two-firm logit game (Calvano et al. 2020 baseline), delta = 0.95
+p_N = 1.472927, p_M = 1.924981, pi_N = 0.222927, pi_M = 0.337490
+Ladder rule: r_1..r_k = the k grid prices other than p with the lowest symmetric profit, lowest first.
+A star: condition (S) fails (pi_hit_max > X); the value is then only the necessity bound.
+A dash: mu_min <= 0 (a one-shot deviation from p does not lose; the configuration is never a settled outcome).
+
+index  price   gain    | k=1      k=2      k=3      k=4      | ladders (indices)
+    0  1.4277 -0.169  |    -        -        -        -    | 1 / 1-2 / 1-2-3 / 1-2-3-4
+    1  1.4665 -0.024  | 0.3641*   0.1243*      -        -    | 0 / 0-2 / 0-2-3 / 0-2-3-4
+    2  1.5052 +0.117  | 0.3382*   0.3900*   0.3536*   0.1670*  | 0 / 0-1 / 0-1-3 / 0-1-3-4
+    3  1.5440 +0.251  | 0.3204*   0.3872*   0.4126*   0.4016*  | 0 / 0-1 / 0-1-2 / 0-1-2-4
+    4  1.5827 +0.378  | 0.3063*   0.3814*   0.4145*   0.4315*  | 0 / 0-1 / 0-1-2 / 0-1-2-3
+    5  1.6215 +0.498  | 0.2904*   0.3726*   0.4105    0.4325   | 0 / 0-1 / 0-1-2 / 0-1-2-3
+    6  1.6602 +0.608  | 0.2752*   0.3633    0.4049    0.4300   | 0 / 0-1 / 0-1-2 / 0-1-2-3
+    7  1.6990 +0.707  | 0.2595*   0.3531    0.3979    0.4254   | 0 / 0-1 / 0-1-2 / 0-1-2-3
+    8  1.7377 +0.794  | 0.2425*   0.3419    0.3897    0.4192   | 0 / 0-1 / 0-1-2 / 0-1-2-3
+    9  1.7764 +0.868  | 0.2252    0.3303    0.3809    0.4122   | 0 / 0-1 / 0-1-2 / 0-1-2-3
+   10  1.8152 +0.926  | 0.2045    0.3163    0.3700    0.4031   | 0 / 0-1 / 0-1-2 / 0-1-2-3
+   11  1.8539 +0.969  | 0.1824    0.3013    0.3581    0.3930   | 0 / 0-1 / 0-1-2 / 0-1-2-3
+   12  1.8927 +0.993  | 0.1560    0.2834    0.3438    0.3806   | 0 / 0-1 / 0-1-2 / 0-1-2-3
+   13  1.9314 +1.000  | 0.1244    0.2620    0.3266    0.3655   | 0 / 0-1 / 0-1-2 / 0-1-2-3
+   14  1.9702 +0.987  | 0.0870    0.2367    0.3060    0.3473   | 0 / 0-1 / 0-1-2 / 0-1-2-3
+
+Worked example: the grid price with the highest symmetric profit, index 13, price 1.9314, profit gain 0.9997
+  k = 1, ladder [0] (prices 1.4277):
+    pi(p) = 0.337460; symmetric profits on the ladder: 0.203545
+    best deviation a* = index 6 (price 1.6602), pi_dev* = 0.413975
+    most damaging rival price b* = index 0 (price 1.4277), pi_hit_min = 0.100588; pi_hit_max = 0.355977
+    PUN = 0.133915, GAIN = 0.076515, delta PUN - GAIN = mu_min = 0.050704
+    X = 0.464679, lambda_max = 0.364090, condition (S): holds
+    alpha_max = 0.124408
+    alpha = 0.05: mu_star = 0.019020, a' = 0.052239, a'/(1-a') (pi_dev* - pi_hit_min) = 0.017273; mu_min > mu_star
+    alpha = 0.15: mu_star = 0.062674, a' = 0.172138, a'/(1-a') (pi_dev* - pi_hit_min) = 0.065163; mu_min <= mu_star
+    alpha = 0.25: mu_star = 0.115856, a' = 0.318205, a'/(1-a') (pi_dev* - pi_hit_min) = 0.146263; mu_min <= mu_star
+  k = 2, ladder [0, 1] (prices 1.4277, 1.4665):
+    pi(p) = 0.337460; symmetric profits on the ladder: 0.203545, 0.220204
+    best deviation a* = index 6 (price 1.6602), pi_dev* = 0.413975
+    most damaging rival price b* = index 0 (price 1.4277), pi_hit_min = 0.100588; pi_hit_max = 0.355977
+    PUN = 0.245308, GAIN = 0.076515, delta PUN - GAIN = mu_min = 0.156528
+    X = 0.570502, lambda_max = 0.469914, condition (S): holds
+    alpha_max = 0.262012
+    alpha = 0.05: mu_star = 0.024493, a' = 0.052123, a'/(1-a') (pi_dev* - pi_hit_min) = 0.017233; mu_min > mu_star
+    alpha = 0.15: mu_star = 0.080298, a' = 0.170877, a'/(1-a') (pi_dev* - pi_hit_min) = 0.064587; mu_min > mu_star
+    alpha = 0.25: mu_star = 0.147517, a' = 0.313923, a'/(1-a') (pi_dev* - pi_hit_min) = 0.143394; mu_min > mu_star
+
+For k = 1: largest profit gain among prices with (S) and alpha < alpha_max, for a given alpha:
+  alpha = 0.05: 1.000
+  alpha = 0.1: 1.000
+  alpha = 0.124: 1.000
+  alpha = 0.15: 0.993
+  alpha = 0.2: 0.926
+  alpha = 0.25: none
+For k = 2: the monopoly grid price is admissible for alpha < 0.2620
+For k = 3: the monopoly grid price is admissible for alpha < 0.3266
+For k = 4: the monopoly grid price is admissible for alpha < 0.3655

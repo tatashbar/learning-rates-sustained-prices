@@ -1,0 +1,79 @@
+Sessions under eps_t = exp(-beta t), logit game (two firms, 15 prices, delta = 0.95); converged sessions only
+Columns: value (standard error)
+
+alpha = 0.05, beta = 4e-05: sessions 100, converged 100, mean time of the last policy change 263521
+   mean profit gain: 0.705 (0.001)
+   constant-price limits: 0.770 (0.042)
+   symmetric constant-price limits: 0.770 (0.042)
+   share of unilateral deviations that return: 0.913 (0.020)
+   every unilateral deviation returns: 0.640 (0.048)
+   no profitable one-shot deviation on path: 0.010 (0.010)
+   condition (iv) for the returning deviations: 0.010 (0.010)
+   every deviation returns and condition (iv): 0.000 (0.000)
+   symmetric limit prices (index:count) 7:77
+
+alpha = 0.15, beta = 4e-05: sessions 100, converged 100, mean time of the last policy change 241191
+   mean profit gain: 0.747 (0.004)
+   constant-price limits: 0.280 (0.045)
+   symmetric constant-price limits: 0.260 (0.044)
+   share of unilateral deviations that return: 0.949 (0.017)
+   every unilateral deviation returns: 0.780 (0.041)
+   no profitable one-shot deviation on path: 0.030 (0.017)
+   condition (iv) for the returning deviations: 0.000 (0.000)
+   every deviation returns and condition (iv): 0.000 (0.000)
+   symmetric limit prices (index:count) 7:11 8:13 9:2
+
+alpha = 0.25, beta = 4e-05: sessions 100, converged 100, mean time of the last policy change 243708
+   mean profit gain: 0.777 (0.007)
+   constant-price limits: 0.290 (0.045)
+   symmetric constant-price limits: 0.210 (0.041)
+   share of unilateral deviations that return: 0.949 (0.013)
+   every unilateral deviation returns: 0.670 (0.047)
+   no profitable one-shot deviation on path: 0.100 (0.030)
+   condition (iv) for the returning deviations: 0.010 (0.010)
+   every deviation returns and condition (iv): 0.010 (0.010)
+   symmetric limit prices (index:count) 6:1 7:6 8:6 9:7 10:1
+
+alpha = 0.05, beta = 4e-06: sessions 100, converged 100, mean time of the last policy change 1638866
+   mean profit gain: 0.848 (0.007)
+   constant-price limits: 0.410 (0.049)
+   symmetric constant-price limits: 0.270 (0.044)
+   share of unilateral deviations that return: 0.997 (0.003)
+   every unilateral deviation returns: 0.980 (0.014)
+   no profitable one-shot deviation on path: 0.140 (0.035)
+   condition (iv) for the returning deviations: 0.080 (0.027)
+   every deviation returns and condition (iv): 0.080 (0.027)
+   symmetric limit prices (index:count) 8:7 9:12 10:7 11:1
+
+alpha = 0.15, beta = 4e-06: sessions 200, converged 200, mean time of the last policy change 1772226
+   mean profit gain: 0.857 (0.008)
+   constant-price limits: 0.620 (0.034)
+   symmetric constant-price limits: 0.235 (0.030)
+   share of unilateral deviations that return: 1.000 (0.000)
+   every unilateral deviation returns: 0.990 (0.007)
+   no profitable one-shot deviation on path: 0.455 (0.035)
+   condition (iv) for the returning deviations: 0.085 (0.020)
+   every deviation returns and condition (iv): 0.085 (0.020)
+   symmetric limit prices (index:count) 6:1 7:6 8:5 9:12 10:8 11:6 12:3 13:4 14:2
+
+alpha = 0.25, beta = 4e-06: sessions 100, converged 100, mean time of the last policy change 1894197
+   mean profit gain: 0.790 (0.013)
+   constant-price limits: 0.650 (0.048)
+   symmetric constant-price limits: 0.260 (0.044)
+   share of unilateral deviations that return: 0.998 (0.002)
+   every unilateral deviation returns: 0.980 (0.014)
+   no profitable one-shot deviation on path: 0.600 (0.049)
+   condition (iv) for the returning deviations: 0.130 (0.034)
+   every deviation returns and condition (iv): 0.130 (0.034)
+   symmetric limit prices (index:count) 6:2 7:1 8:8 9:8 10:2 11:2 12:1 13:2
+
+alpha = 0.15, beta = 1e-06: sessions 100, converged 100, mean time of the last policy change 6122747
+   mean profit gain: 0.725 (0.013)
+   constant-price limits: 0.870 (0.034)
+   symmetric constant-price limits: 0.350 (0.048)
+   share of unilateral deviations that return: 1.000 (0.000)
+   every unilateral deviation returns: 1.000 (0.000)
+   no profitable one-shot deviation on path: 0.820 (0.038)
+   condition (iv) for the returning deviations: 0.490 (0.050)
+   every deviation returns and condition (iv): 0.490 (0.050)
+   symmetric limit prices (index:count) 5:5 6:12 7:5 8:8 9:2 10:1 11:1 12:1
